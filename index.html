@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MELLIC">
+<meta name="theme-color" content="#faf9f7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>MELLIC 전시 프로토타입</title>
+<style>
+/*
+VOICE: 전시장 아이패드 앱 — Figma HIFI(26졸전_UXUI)를 1:1로 옮긴 실제 작동 버전
+IDEA: 1366×1024 아트보드 그대로를 화면에 맞춰 확대·축소하는 무대(stage)
+PICTURE: 디저트·스토리 사진은 Figma에서 받아온 이미지 그대로
+COLOUR and TYPE: Mellic 토큰(#F94D21 CTA, #FAF9F7 바탕, #2D2C2E 글자), Pretendard
+LAYOUT: Figma 좌표(px)를 그대로 쓰는 절대 배치 + 화면 전환/상태 애니메이션
+*/
+@font-face{font-family:Pretendard;font-weight:400;font-display:swap;src:url(fonts/Pretendard-Regular.subset.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:500;font-display:swap;src:url(fonts/Pretendard-Medium.subset.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:600;font-display:swap;src:url(fonts/Pretendard-SemiBold.subset.woff2) format("woff2")}
+:root{color-scheme:light;
+  --orange:#a29511;--olive-ink:#655c05;--progress:#a29511;--accent-muted:#fff5a1;--accent-subtle:#fff5a1;--surface-accent:#fffcdb;--bg-accent-weak:#fffcdb; /* 2026-12-05 오렌지 강조 → 올리브 (Figma 1046:815) */
+  --base:#faf9f7;--card:#eee;--raised:#fff;--ink:#2d2c2e;--ink-3:#8c8c8c;--inverse:#faf9f7;
+  --border:#d9d9d9;--border-subtle:#e5e5e3;--border-strong:#bfbfbf;--ease:cubic-bezier(.22,.8,.24,1)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--base);overscroll-behavior:none}
+body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--ink);word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;-webkit-user-drag:none;pointer-events:none}
+#stage{position:absolute;left:50%;top:50%;width:1366px;height:1024px;transform-origin:50% 50%;overflow:hidden;background:var(--base)}
+.scr{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
+.scr:not(.on){pointer-events:none}
+.scr.on{opacity:1;visibility:visible;transition:opacity .45s var(--ease)}
+.abs{position:absolute}
+.h1{font-size:40px;line-height:52px;font-weight:600;letter-spacing:-.45px}
+.h2{font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.22px}
+.bl{font-size:18px;line-height:30px;letter-spacing:-.18px}
+.b{font-size:17px;line-height:25px}
+.c{text-align:center}
+.cx{left:0;right:0;text-align:center}
+.press{transition:transform .18s var(--ease),opacity .2s}
+.press:active{transform:scale(.97)}
+.ico{display:block}
+.back{display:flex;align-items:center;gap:20px;height:52px;min-width:48px}
+/* 00 start */
+#s-start{background:#362912;cursor:pointer}
+#s-start .bg{position:absolute;inset:0;width:1366px;height:1024px;object-fit:cover;pointer-events:none}
+#s-start .tap{left:633px;top:794px;width:101px;height:101px;color:var(--inverse);filter:drop-shadow(0 2px 10px rgba(30,20,5,.55));animation:tap 2.2s var(--ease) infinite}
+@keyframes tap{0%,100%{transform:translateY(0)}40%{transform:translateY(8px) scale(.96)}60%{transform:translateY(0)}}
+/* 01 story */
+#s-story{background:#fffff6}
+/* 커버플로우 캐러셀 — Figma 1030:2710. 카드 위치는 JS(cfPlace)가 매 프레임 계산 */
+#cf{position:absolute;left:0;top:160px;width:1366px;height:770px;perspective:1700px;perspective-origin:683px 407px;touch-action:none;cursor:grab}
+#cf.drag{cursor:grabbing}
+.cc{position:absolute;left:428px;top:67px;width:510px;height:680px;border-radius:21px;overflow:hidden;background:#d9d6cf;transform-origin:50% 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform,opacity}
+.cc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cc .scrim{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(31,21,5,0) 35%,rgba(31,21,5,.82))}
+.cc .dim{position:absolute;inset:0;background:#fffff6;opacity:0;pointer-events:none}
+.cc .stitle{position:absolute;left:28px;right:28px;bottom:32px;color:#fffff6;font-size:22px;line-height:32px;font-weight:600;letter-spacing:-.2px;white-space:pre-line}
+.cc.r .stitle{text-align:right}
+.cc .info{position:absolute;left:36px;right:36px;bottom:36px;color:#fffff6;display:flex;flex-direction:column;gap:14px}
+.cc .meta{display:flex;align-items:center;gap:10px;font-size:17px;line-height:24px}
+.cc .meta .bd{background:#fff5a1;color:#4b4300;font-size:15px;line-height:22px;font-weight:600;padding:5px 12px;border-radius:999px}
+.cc .meta span:last-child{opacity:.85}
+.cc .ttl{font-size:38px;line-height:48px;font-weight:600;letter-spacing:-.4px;white-space:pre-line}
+.cc .per{display:flex;gap:10px;align-items:baseline;line-height:28px}
+.cc .per b{font-size:20px;font-weight:600}.cc .per span{font-size:18px;opacity:.75}
+.cc .qt{font-size:18px;line-height:28px;opacity:.9;letter-spacing:-.2px}
+.cc .bot{display:flex;align-items:center;height:48px}
+.cc .gch{display:flex;gap:8px}
+.cc .gch span{font-size:16px;line-height:24px;font-weight:500;padding:8px 16px;border-radius:999px;background:rgba(255,255,246,.16);border:1px solid rgba(255,255,246,.35)}
+.cc .goBtn{width:58px;height:58px;border-radius:50%;background:#fffff6;display:grid;place-items:center;transition:transform .18s var(--ease)}
+.cc .goBtn:active{transform:scale(.92)}
+#cfDots{position:absolute;left:625px;top:934px;width:116px;height:48px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+#cfDots i{width:8px;height:8px;border-radius:4px;background:#e7d965;transition:width .45s var(--ease),background .45s}
+#cfDots i.on{width:28px;background:#a29511}
+/* 02 detail */
+.avatar{width:75px;height:75px;border-radius:50%;overflow:hidden;background:var(--accent-subtle);display:grid;place-items:center;font-size:28px;font-weight:600;color:var(--olive-ink)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.pill-dark{background:var(--ink);color:var(--inverse);width:118px;height:40px;border-radius:47px;display:grid;place-items:center;font-size:16px;line-height:24px}
+#car{left:60px;top:173px;width:764px;height:587px;border-radius:20px;overflow:hidden;overflow:clip;background:#ddd}
+#car .track{position:absolute;inset:0;touch-action:pan-y}
+.slide{position:absolute;inset:0;overflow:hidden;overflow:clip;z-index:0;will-change:transform}
+.slide .inner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform;-webkit-user-drag:none;user-select:none}
+.slide.cur{z-index:10}
+.slide.up{z-index:20}
+.cap{position:absolute;left:0;bottom:0;width:100%;height:200px;background:linear-gradient(to bottom,rgba(45,44,46,0) 20%,rgba(45,44,46,.7))}
+.cap div{position:absolute;left:32px;bottom:40px;width:480px;color:var(--inverse);font-size:17px;line-height:30px;letter-spacing:-.2px}
+.dots{position:absolute;left:0;right:0;top:618px;display:flex;justify-content:center;gap:8px;pointer-events:none}
+.dots i{width:8px;height:8px;border-radius:50%;background:#000;opacity:.3;transition:opacity .3s}
+.dots i.on{opacity:1}
+/* 썸네일 내비 (motion-core Slideshow) — 누르면 그 장으로 */
+.thumbs{position:absolute;right:24px;bottom:24px;z-index:50;display:flex;gap:8px}
+.thumbs button{outline:none;-webkit-tap-highlight-color:transparent;position:relative;width:48px;height:48px;border-radius:6px;overflow:visible;cursor:pointer;background:none}
+/* Figma 썸네일: 선택 = 48px + 흰 테두리 2px, 나머지 = 40px(0.83배)·75% */
+.thumbs img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.25);transform:scale(.83);opacity:.75;pointer-events:none;
+  transition:transform .7s cubic-bezier(.625,.05,0,1),opacity .4s,box-shadow .4s}
+.thumbs button.on img{transform:scale(1);opacity:1;box-shadow:0 0 0 2px rgba(255,255,246,.95),0 2px 8px rgba(0,0,0,.25)}
+.thumbs.tdown button:not(.on) img{transform:scale(.75)}
+/* ===== 이야기 이해 (Figma 6282) ===== */
+.dt-title{left:116px;top:72px;font-size:36px;line-height:48px;font-weight:600;letter-spacing:-.36px;color:#2d2c2e;white-space:nowrap}
+#s-detail #dWho .avatar{width:65px;height:65px}
+#s-detail #dWho{gap:19px}
+#dEmo .emo{position:absolute;top:809px;height:139px;border-radius:25px;background:#83780f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fffff6;font-size:18px;line-height:30px;font-weight:600;letter-spacing:-.18px}
+#dRep{position:absolute;left:863px;top:269px;width:450px;height:591px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);transition:-webkit-mask-image .3s}
+#dRep::-webkit-scrollbar{display:none}
+#dRep.end{-webkit-mask-image:none;mask-image:none}
+.rcard{background:#fff;border-radius:17px;padding:24px;margin-bottom:24px;color:#35250d}
+.rcard h3{font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.22px;margin-bottom:11px}
+.rcard p{font-size:17px;line-height:30px;letter-spacing:-.2px}
+.rtags{display:flex;flex-wrap:wrap;gap:10px}
+.rtags span{padding:10px;border-radius:18px;background:#c4b303;color:#fffff6;font-size:17px;line-height:30px;letter-spacing:-.2px}
+.ea-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.ea-h h4{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.2px;color:#2d2c2e}
+.ea-pill{padding:7px 14px;border-radius:999px;background:#ecebe6;font-size:14px;line-height:18px;color:#2d2c2e}
+.ea-v{display:flex;align-items:baseline;gap:8px;margin-bottom:14px;height:48px}
+.ea-v b{font-size:40px;line-height:48px;font-weight:600;letter-spacing:-.8px;color:#2d2c2e;display:inline-block}
+.ea-v span{font-size:16px;color:#8b8882;letter-spacing:-.1px}
+.ea-bar{display:flex;gap:4px;height:42px;margin-bottom:14px}
+.ea-bar i{display:block;height:100%;border-radius:8px;transition:opacity .35s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.ea-bar.sel i{opacity:.22}
+.ea-bar.sel i.on{opacity:1}
+.ea-lg{display:flex;flex-wrap:wrap;gap:8px}
+.ea-lg button{outline:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-radius:999px;background:#f1efea;font-size:15px;line-height:20px;color:#2d2c2e;letter-spacing:-.1px;transition:background .25s}
+.ea-lg button.on{background:#e2e0d9}
+.ea-lg button i{width:10px;height:10px;border-radius:3px}
+.rtaste{display:flex;align-items:center;gap:10px;font-size:17px;line-height:30px;letter-spacing:-.2px;margin-top:6px}
+.rtaste:first-child{margin-top:0}
+.rtaste .a{opacity:.6}.rtaste .ar{opacity:.45}.rtaste .b{font-weight:600}
+.icard{position:absolute;left:864px;width:450px;background:var(--card);border-radius:9px;padding:24px}
+.icard .t{margin-bottom:11px}
+.chip{background:var(--raised);border:1px solid var(--border-subtle);border-radius:18px;padding:10px 11px;font-size:18px;line-height:30px;letter-spacing:-.18px}
+.cta{background:var(--orange);color:var(--inverse);font-size:20px;font-weight:600;letter-spacing:-.2px;display:grid;place-items:center}
+/* 01-1 이야기 인트로 (Figma 1046:1473 → 1047:843 → 1046:1532) */
+#s-intro{background:#fffff6}
+#inCard{position:absolute;left:41px;top:39px;width:1284px;height:946px;border-radius:21px;overflow:hidden;background:#2a2118}
+#inCard.hide{visibility:hidden}
+#inImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%;transition:transform 1.6s cubic-bezier(.3,0,.2,1)}
+#s-intro.thinking #inImg{transform:scale(1.07) translate(-28px,46px)}
+/* 인트로 장면: 사진이 흐려지며 물결처럼 일렁임 (레퍼런스: 블러 그라디언트 + 입자감) */
+#inFx{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform-origin:50% 60%;transition:opacity .3s linear,transform 1.6s cubic-bezier(.3,0,.2,1)}
+#s-intro.thinking #inFx{transform:scale(1.07) translate(-28px,46px)}
+#inGrain{position:absolute;inset:0;opacity:0;mix-blend-mode:overlay;pointer-events:none;transition:opacity 3.2s cubic-bezier(.4,0,.2,1)}
+#s-intro:not(.fx) #inFx{transition:opacity 1.4s cubic-bezier(.4,0,.2,1),transform 1.6s cubic-bezier(.3,0,.2,1)}
+#s-intro:not(.fx) #inGrain{transition:opacity 1.4s linear}
+#s-intro.fx #inFx{opacity:1}
+#s-intro.fx #inGrain{opacity:var(--grain,.2)}
+#fxTg{position:absolute;left:73px;bottom:65px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,246,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:grid;place-items:center;z-index:4;opacity:0;pointer-events:none;transition:opacity .4s;font:600 18px/1 Pretendard,sans-serif;color:#3a352a}
+#s-intro.fx #fxTg{opacity:.55;pointer-events:auto}
+#fxPanel{position:absolute;left:73px;bottom:121px;width:300px;padding:18px 20px 14px;border-radius:20px;background:rgba(255,255,246,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);z-index:4;display:none;font:500 14px/1.3 Pretendard,sans-serif;color:#2b2820}
+#fxPanel.on{display:block}
+#fxPanel label{display:block;margin:0 0 12px}
+#fxPanel label b{float:right;font-weight:600;color:#655c05}
+#fxPanel input{width:100%;margin-top:6px;accent-color:#a29511}
+#fxPanel .r{display:flex;gap:8px;margin-top:4px}
+#fxPanel button{flex:1;height:34px;border-radius:999px;border:0;background:#f1eee2;font:500 13px Pretendard,sans-serif;color:#2b2820}
+#inBack{position:absolute;left:73px;top:65px;width:62px;height:62px;border-radius:50%;background:rgba(255,255,246,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;place-items:center;z-index:3;opacity:0;transition:opacity .4s var(--ease)}
+#s-intro.ready #inBack{opacity:1}
+/* 건너뛰기: 타이핑·대화를 기다리지 않고 대화 끝(모바일 + 이야기 보기)으로 바로 감 */
+#inSkip{position:absolute;right:73px;top:65px;height:62px;padding:0 22px 0 26px;border-radius:999px;background:rgba(255,255,246,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  display:flex;align-items:center;gap:6px;font-size:18px;font-weight:500;color:#2d2c2e;z-index:3;opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
+#s-intro.ready:not(.ended) #inSkip{opacity:1;pointer-events:auto}
+/* 말풍선 → 생각하는 중 알약 (영상2 모션) */
+#inBub{position:absolute;left:50%;top:512px;height:100px;transform:translate(-50%,-50%) scale(.94);border-radius:999px;opacity:0;z-index:2;
+  background:rgba(255,255,246,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 40px -6px rgba(31,21,5,.18);
+  display:flex;align-items:center;gap:69px;padding:14px 14px 14px 40px;overflow:hidden;
+  transition:opacity .35s var(--ease),transform .45s cubic-bezier(.2,.9,.25,1.05)}
+#inBub.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#inBub .qt{position:relative;font-size:24px;line-height:34px;font-weight:500;letter-spacing:-.24px;color:#1f1505;white-space:nowrap;transition:opacity .18s linear,filter .18s linear}
+#inBub .qt .ghost{visibility:hidden}
+#inBub .qt .typed{position:absolute;left:0;top:0}
+#inBub .caret{display:inline-block;width:2px;height:28px;border-radius:1px;background:#a29511;vertical-align:-6px;margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#inGo{flex:none;width:72px;height:72px;border-radius:50%;background:#a29511;display:grid;place-items:center;transform:scale(.6);opacity:0;pointer-events:none;
+  transition:transform .4s cubic-bezier(.2,.9,.25,1.2),opacity .25s linear,filter .18s linear}
+#inBub.typed #inGo{transform:scale(1);opacity:1;pointer-events:auto}
+#inGo:active{transform:scale(.92)}
+/* 다 쓴 뒤 2초 동안 안 누르면: → 버튼이 은은하게 빛나며 숨쉬듯 퍼짐 */
+@keyframes goGlow{0%{box-shadow:0 0 0 0 rgba(162,149,17,.55),0 0 10px 2px rgba(162,149,17,.35);scale:1}
+  45%{box-shadow:0 0 0 16px rgba(162,149,17,0),0 0 28px 10px rgba(212,196,40,.55);scale:1.07}
+  100%{box-shadow:0 0 0 16px rgba(162,149,17,0),0 0 10px 2px rgba(162,149,17,.35);scale:1}}
+#inBub.nudge{overflow:visible}
+#inBub.nudge #inGo{animation:goGlow 1.8s cubic-bezier(.3,0,.2,1) infinite}
+@media (prefers-reduced-motion:reduce){#inBub.nudge #inGo{animation:none;box-shadow:0 0 0 6px rgba(162,149,17,.35),0 0 24px 6px rgba(255,236,140,.45)}}
+/* → 버튼이 옆으로 늘어나 '생각하는 중' 알약이 됨 (영상2) */
+#inBub.morph{background:rgba(255,255,246,0);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:translate(-50%,-50%) scale(.97);
+  transition:background .3s linear,box-shadow .3s linear,transform .4s var(--ease)}
+#inBub.morph .qt{opacity:0;filter:blur(6px);transition:opacity .2s linear,filter .2s linear}
+#inBub.morph #inGo{visibility:hidden;transition:none}
+#inPill{position:absolute;z-index:3;height:72px;border-radius:999px;background:#a29511;overflow:hidden;pointer-events:none;display:none;
+  box-shadow:0 12px 34px -8px rgba(31,21,5,.35)}
+#inPill.on{display:block}
+#inPill .arr{position:absolute;right:21px;top:21px;transition:opacity .14s linear,transform .3s var(--ease)}
+#inPill.grow .arr{opacity:0;transform:translateX(14px)}
+#inPill .flame{position:absolute;inset:0;border-radius:inherit;opacity:0;background:#2e1908;overflow:hidden;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85);transition:opacity .32s linear .1s}
+#inPill .flame video{position:absolute;left:-2px;top:-2px;width:calc(100% + 4px);height:calc(100% + 4px);object-fit:fill}
+#inPill.grow .flame{opacity:1}
+#inPill .think{position:absolute;left:0;right:0;top:50%;z-index:1;filter:drop-shadow(0 1px 8px rgba(20,10,0,.55));transform:translateY(-50%) scale(.92);text-align:center;font-size:24px;line-height:34px;font-weight:500;opacity:0;white-space:nowrap;
+  transition:opacity .25s linear .3s,transform .4s cubic-bezier(.2,.9,.25,1) .3s;
+  background:linear-gradient(90deg,#fff 0 38%,rgba(255,255,255,.28) 50%,#fff 62% 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 1.15s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-160% 0}}
+#inPill.grow .think{opacity:1;transform:translateY(-50%) scale(1)}
+#inPill.gone{opacity:0;transform:scale(.92);transition:opacity .3s linear,transform .4s var(--ease)}
+/* 생각하는 중 알약: 위로 떠오르며 사라짐 */
+#inPill.rise{opacity:0;transform:translateY(-40px);filter:blur(3px);transition:opacity .6s cubic-bezier(.3,0,.2,1),transform .6s cubic-bezier(.2,.7,.2,1),filter .6s linear}
+/* 배경: 퍼소나 사진 슬라이드 */
+#inSlides{position:absolute;inset:0;overflow:hidden}
+#inSlides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(100%);will-change:transform;
+  transition:transform .6s cubic-bezier(.7,0,.2,1)}
+#inSlides img.on{transform:translateX(0)}
+#inSlides img.out{transform:translateX(-35%);filter:brightness(.7);transition:transform .6s cubic-bezier(.7,0,.2,1),filter .6s linear}
+#inSlides img.now{transition:none}
+#inSlides::after{content:"";position:absolute;inset:0;background:rgba(31,21,5,.18);transition:opacity 2.4s cubic-bezier(.4,0,.2,1)}
+#inSlides.pre::after{opacity:0;transition:none}
+/* 대화 패널 (Figma 1112:849) — 불투명 크림, 끝에 모바일 크기로 */
+#chat{position:absolute;left:337px;top:86px;width:692px;height:852px;border-radius:24px;background:#fffff6;z-index:2;overflow:hidden;
+  box-shadow:0 18px 48px -8px rgba(31,21,5,.16);opacity:0;transform:translateY(28px) scale(.97);pointer-events:none;
+  transition:opacity .5s cubic-bezier(.3,0,.2,1),transform .7s cubic-bezier(.2,.8,.2,1),left .75s cubic-bezier(.65,0,.25,1),width .75s cubic-bezier(.65,0,.25,1),border-radius .75s cubic-bezier(.65,0,.25,1)}
+#chat.show{opacity:1;transform:none;pointer-events:auto}
+#chat.mobile{left:486.5px;width:393px;border-radius:48px}
+#chatList{position:absolute;left:28px;right:28px;bottom:36px;display:flex;flex-direction:column;
+  transition:left .75s cubic-bezier(.65,0,.25,1),right .75s cubic-bezier(.65,0,.25,1),bottom .6s cubic-bezier(.65,0,.25,1)}
+#chat.mobile #chatList{left:20px;right:20px}
+#chat.withcta #chatList{bottom:104px}
+#chat::before{content:"";position:absolute;left:0;right:0;top:0;height:150px;z-index:2;pointer-events:none;
+  background:linear-gradient(to bottom,#fffff6,rgba(255,255,246,.6) 50%,rgba(255,255,246,0))}
+.msg{display:flex;align-items:flex-end;gap:10px;margin-top:20px;will-change:transform;transition:opacity .45s linear,filter .45s linear}
+.msg.same{margin-top:8px}
+.msg.me{justify-content:flex-end}
+.msg .av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--accent-subtle);display:grid;place-items:center;transition:width .75s,height .75s;
+  font-size:17px;font-weight:600;color:var(--olive-ink)}
+.msg .av svg,.msg .av img{width:100%;height:100%;display:block;object-fit:cover}
+.msg .mcol{display:flex;flex-direction:column;align-items:flex-end;min-width:0}
+.msg .bb .ch{opacity:0;transition:opacity .14s linear}.msg .bb .ch.on{opacity:1}
+.msg .av.ghost{visibility:hidden}
+.msg .bb{max-width:460px;padding:13px 20px;font-size:20px;line-height:30px;letter-spacing:-.2px;border-radius:24px;transform-origin:0 100%;
+  transition:font-size .75s cubic-bezier(.65,0,.25,1),line-height .75s,padding .75s,max-width .75s cubic-bezier(.65,0,.25,1),width .3s cubic-bezier(.3,0,.2,1),height .3s cubic-bezier(.3,0,.2,1)}
+.msg.ai .bb{background:#f2ece4;color:#1f1505;border-bottom-left-radius:6px}
+.msg.me .bb{background:rgba(59,52,43,.92);color:#fffff6;border-bottom-right-radius:6px;transform-origin:100% 100%}
+.msg .name{display:block;text-align:right;font-size:14px;line-height:20px;font-weight:500;color:rgba(59,52,43,.7);margin:0 4px 4px 0}
+.msg.pop .bb{animation:pop .36s cubic-bezier(.34,1.35,.55,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.6)}to{opacity:1;transform:none}}
+.msg.faded{opacity:.25;filter:blur(4px)}
+.msg.gone2{opacity:0;filter:blur(8px)}
+.tdots{display:flex;gap:6px;padding:8px 2px}
+.tdots i{width:8px;height:8px;border-radius:50%;background:#867f76;animation:dot 1s ease-in-out infinite}
+.tdots i:nth-child(2){animation-delay:.15s}.tdots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+#chat.mobile .msg .bb{max-width:276px;font-size:17px;line-height:25px;padding:11px 16px;border-radius:20px}
+#chat.mobile .msg.ai .bb{border-bottom-left-radius:6px}#chat.mobile .msg.me .bb{border-bottom-right-radius:6px}
+#chat.mobile .msg{margin-top:16px}#chat.mobile .msg.same{margin-top:6px}
+#chat.mobile .msg .av{width:32px;height:32px}
+#chatCta{position:absolute;left:28px;right:28px;bottom:28px;height:64px;border-radius:12px;background:#a29511;color:#fffff6;font-size:20px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;transform:translateY(30px);pointer-events:none;z-index:3;
+  transition:opacity .4s linear,transform .5s cubic-bezier(.34,1.3,.55,1),left .75s cubic-bezier(.65,0,.25,1),right .75s cubic-bezier(.65,0,.25,1)}
+#chat.mobile #chatCta{left:20px;right:20px;bottom:24px;height:56px;border-radius:14px;font-size:17px}
+#chat.withcta #chatCta{opacity:1;transform:none;pointer-events:auto;transition:opacity .35s linear .38s,transform .5s cubic-bezier(.34,1.3,.55,1) .38s}
+#chatHome{position:absolute;left:50%;bottom:4px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(31,21,5,.85);opacity:0;transition:opacity .5s linear .4s}
+#chat.mobile #chatHome{opacity:1}
+#chat.mobile .msg .bb,#chat.mobile #chatList,#chat.mobile .msg .av{transition:color .3s linear}
+#chat.morph .msg .bb{color:transparent!important;transition:none}
+#chat.morph .msg .name{opacity:0}
+#chat .msg .name{transition:opacity .3s linear}
+/* 카드 확대 전환용 (영상1 모션) */
+#fly{position:absolute;z-index:40;border-radius:21px;overflow:hidden;pointer-events:none;background:#2a2118}
+#fly img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#fly .scrim{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(31,21,5,0) 35%,rgba(31,21,5,.82))}
+#cmpTg{position:absolute;left:50%;top:132px;transform:translateX(-50%);z-index:6;display:none;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid #e3ddd5;box-shadow:0 4px 14px rgba(31,21,5,.06)}
+#cmpTg.show{display:flex}
+#cmpTg button{height:40px;padding:0 18px;border-radius:999px;font-size:16px;font-weight:500;color:#696259;transition:background .25s,color .25s}
+#cmpTg button.on{background:#2d2c2e;color:#fffff6}
+/* 02-1 프로필 카드 (Figma 1019:2193) */
+#dWho{display:flex;gap:24px;align-items:center;text-align:left;border-radius:40px;padding:0 14px 0 0;transition:transform .18s var(--ease)}
+#dWho:active{transform:scale(.97)}
+#pfDim{position:absolute;inset:0;background:rgba(45,44,46,.35);opacity:0;pointer-events:none;transition:opacity .35s var(--ease);z-index:20}
+#pf{position:absolute;left:383px;top:103px;width:600px;height:832px;padding:40px 48px;display:flex;flex-direction:column;gap:28px;z-index:21;
+  background:#faf9f7;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.12);opacity:0;transform:translateY(28px) scale(.97);pointer-events:none;
+  transition:opacity .3s var(--ease),transform .45s var(--ease)}
+#s-detail.pf-on #pfDim{opacity:1;pointer-events:auto}
+#s-detail.pf-on #pf{opacity:1;transform:none;pointer-events:auto}
+#pf .x{position:absolute;left:530px;top:14px;width:56px;height:56px;display:grid;place-items:center}
+#pf .top{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#pf .av{width:128px;height:128px;border-radius:50%;overflow:hidden;background:var(--accent-subtle);display:grid;place-items:center;font-size:44px;font-weight:600;color:var(--olive-ink)}
+#pf .av img{width:100%;height:100%;object-fit:cover}
+#pf .nm{font-size:32px;line-height:38px;font-weight:600;letter-spacing:-.3px}
+#pf .ag{font-size:18px;line-height:21px;color:#8c8c8c}
+#pf .ln{font-size:20px;line-height:24px;font-weight:500;letter-spacing:-.2px}
+#pf .hr2{height:1px;background:#e5e5e3;flex:none}
+#pf .sec{display:flex;flex-direction:column;gap:14px}
+#pf .lb{font-size:16px;line-height:19px;font-weight:600;color:#8c8c8c}
+#pf .chs{display:flex;gap:10px}
+#pf .chs span{background:#fff;border:1px solid #e5e5e3;border-radius:18px;padding:8px 16px;font-size:18px;line-height:21px}
+#pf .stat{display:flex;gap:8px;align-items:baseline;font-size:18px;line-height:21px}
+#pf .stat b{font-size:22px;line-height:26px;font-weight:700;color:var(--orange)}
+#pf .ths{display:flex;gap:12px}
+#pf .ths img{width:160px;height:160px;border-radius:12px;object-fit:cover}
+#pf .arc{height:56px;border:1.5px solid var(--ink);border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:18px;font-weight:500;width:100%}
+#pf .sec>*,#pf .top>*{transition:opacity .4s var(--ease),transform .5s var(--ease)}
+#s-detail:not(.pf-on) #pf .sec>*,#s-detail:not(.pf-on) #pf .top>*{opacity:0;transform:translateY(10px)}
+/* 03 archive */
+#agrid{left:52px;top:173px;width:1262px;height:851px;overflow-y:auto;scrollbar-width:none;padding-bottom:200px}
+#agrid::-webkit-scrollbar{display:none}
+#agrid .g{display:grid;grid-template-columns:repeat(4,297px);gap:23px 24.6px}
+.tile{width:297px;height:294px;border-radius:7px;overflow:hidden;background:#d9d9d9}
+.tile img{width:100%;height:100%;object-fit:cover}
+.fade-b{left:0;top:722px;width:1366px;height:302px;background:linear-gradient(to top,rgba(250,249,247,.8),rgba(250,249,247,0));pointer-events:none}
+/* 04 archive detail */
+#adPrev{left:70px;top:354px;width:400px;height:400px;border-radius:20px;overflow:hidden}
+#adPrev img{width:100%;height:100%;object-fit:cover;transition:opacity .3s}
+#adScroll{left:535px;top:144px;width:456px;height:880px;overflow-y:auto;scrollbar-width:none;padding:0 2px 60px 0}
+#adScroll::-webkit-scrollbar{display:none}
+.bcard{border:1px solid var(--border);border-radius:9px;padding:24px;width:452px}
+.tag{background:var(--accent-subtle);color:var(--olive-ink);font-size:12px;line-height:25px;padding:3px 10px;border-radius:8px}
+#adCol{left:1060px;top:144px;width:250px;height:880px;overflow:hidden;touch-action:none;cursor:grab}
+.th{position:absolute;overflow:hidden;will-change:top,width,height}
+.th img{width:100%;height:100%;object-fit:cover}
+.fade-t{height:52px;background:linear-gradient(to bottom,var(--base),rgba(250,249,247,0));pointer-events:none}
+/* 05 loading */
+#s-loading{background:#392a13}
+#ldObj{left:363px;top:228px;width:640px;height:640px}
+/* 06/07 reveal */
+.dz{position:absolute;mix-blend-mode:darken;transition:left .6s var(--ease),top .6s var(--ease),width .6s var(--ease),height .6s var(--ease),opacity .5s;cursor:pointer}
+.dz img{width:100%;height:100%;object-fit:contain} /* 렌더 배경(크림)이 다른 디저트·글자를 가리지 않게: 더 어두운 쪽만 보이게 섞음 */
+.dcard{position:absolute;top:670px;width:333px;height:274px;background:#eeeeee;border-radius:20px;transition:opacity .4s,transform .5s var(--ease)}
+.dcard .nm{position:absolute;left:20px;right:20px;top:34px;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.22px;white-space:nowrap}
+.chips{position:absolute;left:0;right:0;top:81px;display:flex;justify-content:center;gap:14px}
+.chips span{background:#faf9f7;border-radius:35px;padding:6px 10px;font-size:17px;line-height:25px;white-space:nowrap}
+.rates{position:absolute;left:98px;top:134px;display:grid;grid-template-columns:64px 59px;column-gap:10px;row-gap:17px;align-items:center;font-size:17px;line-height:25px;white-space:nowrap}
+.rd{display:flex;gap:6px}.rd i{width:7px;height:7px;border-radius:50%;background:#d9d9d9}.rd i.f{background:#f94d21}
+.dpill{left:50%;top:822px;z-index:5;transform:translateX(-50%);background:var(--surface-accent);color:var(--olive-ink);padding:12px 24px;border-radius:50px;white-space:nowrap}
+.fadeable{transition:opacity .4s}
+.hide{opacity:0!important;pointer-events:none!important}
+.rise{animation:rise .8s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}}
+.dz.rise{animation-fill-mode:backwards}   /* 등장 후엔 애니메이션이 opacity를 붙잡지 않게 → 디저트 전환 때 페이드가 실제로 보임 */
+/* 08 preview */
+.lbtn{position:absolute;top:70px;display:flex;align-items:center;gap:6px;padding:10px 16px 10px 20px;border-radius:999px;font-size:18px;line-height:26px;font-weight:500;letter-spacing:-.45px;white-space:nowrap}
+.lbtn.fill{background:var(--accent-muted)}
+.lbtn.line{border:1.5px solid var(--ink);padding:8.5px 14.5px 8.5px 18.5px}
+#pv{position:absolute;transition:left .55s var(--ease),top .55s var(--ease),width .55s var(--ease),height .55s var(--ease),opacity .35s var(--ease);touch-action:none}
+#pv.co{opacity:0;pointer-events:none}
+/* 구조 코치마크 (Figma 1201:1265·1309·1353) */
+#coach{position:absolute;inset:0;z-index:40;opacity:0;visibility:hidden;transition:opacity .35s var(--ease),visibility 0s .35s}
+#coach.on{opacity:1;visibility:visible;transition:opacity .35s var(--ease)}
+#coach svg{position:absolute;left:0;top:0}
+#coSpot{transition:opacity .22s ease}
+#coSpot.out{opacity:0}
+#coCard{position:absolute;left:972px;width:360px;box-sizing:border-box;padding:24px 26px;background:#fffff6;border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.25);transition:top .5s var(--ease)}
+#coCard .in{transition:opacity .2s ease}#coCard.swap .in{opacity:0}
+#coChip{display:inline-block;padding:4px 10px;border-radius:999px;background:#fff5a1;color:#655c05;font-size:15px;line-height:20px;font-weight:600}
+#coTitle{margin-top:10px;font-size:26px;line-height:34px;font-weight:600;color:#2d2c2e;letter-spacing:-.5px}
+#coBody{margin-top:10px;font-size:18px;line-height:28px;color:#2d2c2e;letter-spacing:-.4px;word-break:keep-all}
+#coAct{margin-top:10px;display:flex;align-items:center;justify-content:space-between;height:52px}
+#coSkip{font-size:17px;line-height:24px;color:#8b8882}
+#coNext{height:44px;padding:0 22px;border-radius:999px;background:#a29511;color:#fffff6;font-size:17px;font-weight:600}
+
+#pvIn{width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+#pvIn img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .4s}
+#pvCv{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1;transform:translateX(-50%);opacity:0;transition:opacity .4s;pointer-events:none;will-change:transform}
+#pv[data-dc] {cursor:grab}
+#pv[data-dc]:active{cursor:grabbing}
+#dcUi{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 18px;border-radius:999px;background:rgba(255,255,246,.92);border:1px solid #e3ddd5;opacity:0;transition:opacity .3s;pointer-events:none;z-index:3;white-space:nowrap}
+#dcUi.show{opacity:1}
+#dcLbl{font-size:15px;line-height:20px;font-weight:500;color:#2d2c2e;min-width:96px;font-variant-numeric:tabular-nums}
+#dcUi .bar{width:180px;height:4px;border-radius:2px;background:#e7e2d8;overflow:hidden}
+#dcFill{display:block;height:100%;width:0;background:#a29511}
+#dcUi.loading #dcFill{background:#bdb7ad;transition:width .2s}
+#gSwipe svg{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(-6px)}55%{transform:translateX(8px)}}   /* 오른쪽으로 미는 느낌 */
+@media (prefers-reduced-motion:reduce){#gSwipe svg{animation:none}}
+.guide{position:absolute;display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none;transition:opacity .4s}
+.guide .ib{width:88px;height:88px;border-radius:44px;background:rgba(250,249,247,.7);display:grid;place-items:center;box-shadow:3px 4px 54px rgba(162,149,17,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#seg{display:none!important;left:494px;top:911px;gap:4px;padding:4px;background:var(--raised);border:1px solid var(--border-subtle);border-radius:999px}
+#seg .ind{position:absolute;left:4px;top:4px;width:120px;height:48px;border-radius:999px;background:var(--orange);transition:transform .4s var(--ease)}
+#seg button{position:relative;width:120px;height:48px;border-radius:999px;font-size:18px;line-height:26px;font-weight:500;letter-spacing:-.45px;transition:color .3s}
+#seg button.on{color:var(--inverse)}
+.panel{position:absolute;left:1406px;width:621px;background:var(--raised);border:1px solid var(--border-strong);border-radius:13px;overflow:hidden;transition:left .55s var(--ease),opacity .4s;opacity:0}
+.panel.open{left:695px;opacity:1}
+.panel .abs{white-space:normal}
+.ph{width:109px;height:109px;border-radius:9px;background:repeating-conic-gradient(#ececec 0 25%,#fafafa 0 50%) 0 0/22px 22px;filter:blur(3px)}
+.hr{position:absolute;left:27px;width:547.5px;height:1px;background:var(--border-strong)}
+.dotc{position:absolute;width:60px;height:60px;border-radius:50%}
+#flavor{left:0;right:0;top:800px;display:flex;justify-content:center;gap:10px;transition:opacity .4s}
+#flavor span{padding:8px 18px;border-radius:50px;background:var(--card);font-size:18px;line-height:28px;transition:all .35s var(--ease)}
+#flavor span.on{background:var(--surface-accent);color:var(--olive-ink);font-weight:600}
+/* 99 done */
+#s-done{cursor:pointer;background:#e83e24}
+#s-done .bg{position:absolute;inset:0;width:1366px;height:1024px;object-fit:cover;pointer-events:none}
+#s-done .logo{left:369px;top:631.5px;width:628px;height:163px}
+/* dev menu */
+#dev{position:absolute;inset:0;background:rgba(45,44,46,.55);display:none;place-items:center;z-index:50}
+#dev.on{display:grid}
+#dev .box{background:var(--raised);border-radius:20px;padding:28px;width:520px}
+#dev button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:10px;font-size:18px}
+#dev button:active{background:var(--card)}
+#devHot{position:absolute;left:0;top:0;width:44px;height:44px;z-index:40}
+/* 처음으로 버튼 (임시) */
+#home{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 12px;border-radius:999px;
+  background:rgba(250,249,247,.72);border:1px solid var(--border-subtle);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font-size:15px;font-weight:500;letter-spacing:-.3px;color:var(--ink);transition:opacity .35s,transform .18s var(--ease)}
+#home:active{transform:translateX(-50%) scale(.96)}
+#home.off{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 00. 시작 화면 -->
+<section class="scr on" id="s-start" data-s="start">
+  <!-- 첫 화면 영상: voxel_motion_pile (iPad 12.9 가로, 4.1초 반복) -->
+  <video class="bg" id="startVid" src="media/start-pile.mp4" poster="assets/start-pile-poster.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video>
+  <img class="abs" id="startLogo" src="assets/mellic-logo.svg" alt="MELLIC" style="left:442px;top:87px;width:482px;height:124px;pointer-events:none;filter:drop-shadow(0 2px 14px rgba(30,20,5,.45))">
+  <svg class="abs tap" viewBox="0 0 256 256" fill="currentColor"><path d="M228,156v36c0,13.85-1.63,26.52-4.58,35.68a12,12,0,1,1-22.84-7.36c2.14-6.65,3.42-17.24,3.42-28.32V156a8,8,0,0,0-16,0v4a12,12,0,0,1-24,0V140a8,8,0,0,0-16,0v12a12,12,0,0,1-24,0V84a8,8,0,0,0-16,0V192a12,12,0,0,1-22.18,6.34l-18.68-30-.21-.34A8,8,0,0,0,53,175.92L78.27,217.8a12,12,0,0,1-20.56,12.39l-25.31-42-.12-.2A32,32,0,0,1,84,150.83V84a32,32,0,0,1,64,0v25a32,32,0,0,1,36.78,17A32,32,0,0,1,228,156ZM56,96A12,12,0,0,0,68,84a48,48,0,0,1,96,0,12,12,0,0,0,24,0A72,72,0,0,0,44,84,12,12,0,0,0,56,96Z"/></svg>
+  <p class="abs h2 cx" style="top:916px;font-size:22px;line-height:30px;font-weight:600;color:#faf9f7;text-shadow:0 1px 12px rgba(30,20,5,.7),0 0 2px rgba(30,20,5,.5)">화면을 터치해 시작해주세요</p>
+</section>
+
+<!-- 01. 스토리 선택 -->
+<section class="scr" id="s-story" data-s="story">
+  <button class="abs back press" style="left:52px;top:70px;z-index:2" data-go="start" aria-label="뒤로"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg></button>
+  <p class="abs h1 cx" style="top:70px;font-size:47px">어떤 기억을 맛보고 싶으신가요?</p>
+  <p class="abs h2 cx" style="top:130px">네 가지 이야기 중 하나를 선택해 보세요.</p>
+  <div id="cf"></div>
+  <div id="cfDots"></div>
+</section>
+
+<!-- 01-1. 이야기 인트로 -->
+<section class="scr" id="s-intro" data-s="intro">
+  <div id="inCard"><img id="inImg" alt=""><canvas id="inFx" width="642" height="473"></canvas><div id="inGrain"></div><div id="inSlides"></div></div>
+  <button id="fxTg" title="배경 효과 조절">≈</button>
+  <div id="fxPanel"><label>일렁임 <b id="fxKv"></b><input id="fxK" type="range" min="0" max="200" step="5"></label><label>흐림 <b id="fxBv"></b><input id="fxB" type="range" min="0" max="24" step="1"></label><label>그레인 <b id="fxGv"></b><input id="fxG" type="range" min="0" max="60" step="2"></label><div class="r"><button id="fxReset">기본값</button><button id="fxOff">효과 끄기</button></div></div>
+  <button id="inSkip" class="press" aria-label="건너뛰기">건너뛰기<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></svg></button>
+  <button id="inBack" class="press" aria-label="뒤로"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg></button>
+  <div id="inPill"><div class="flame"><video src="media/button-flame.mp4" muted loop playsinline preload="auto" disablepictureinpicture></video></div><p class="think">생각하는 중..</p><svg class="arr" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fffff6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5"/></svg></div>
+  <div id="inBub">
+    <p class="qt"><span class="ghost"></span><span class="typed"><span class="t"></span><span class="caret"></span></span></p>
+    <button id="inGo" aria-label="다음"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fffff6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5"/></svg></button></div>
+  <div id="chat"><div id="chatList"></div>
+    <button id="chatCta" class="press"><span id="chatCtaT">이야기 보기</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fffff6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5"/></svg></button>
+    <div id="chatHome"></div></div>
+</section>
+<!-- 02. 이야기 이해 -->
+<section class="scr" id="s-detail" data-s="detail">
+  <button class="abs back press" style="left:52px;top:70px" data-go="story" aria-label="뒤로"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg></button>
+  <p class="abs dt-title" id="dTitle"></p>
+  <button class="abs" id="dWho" style="left:863px;top:173px" aria-label="프로필 보기"><div class="avatar" id="dAvatar"></div>
+    <div><p id="dName" style="font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.22px"></p><p class="b" id="dAge" style="font-size:17px;line-height:25px"></p></div></button>
+  <div class="abs" id="car"><div class="track" id="track"></div><div class="thumbs" id="dots"></div></div>
+  <div id="dEmo"></div>
+  <!-- 오른쪽 분석 리포트 (Figma 6282 · 세로 스크롤) -->
+  <div id="dRep">
+    <div class="rcard"><h3 id="rSum"></h3><div class="rtags" id="rTags"></div></div>
+    <div class="rcard ea" id="rEA">
+      <div class="ea-h"><h4>감정 분석</h4><span class="ea-pill" id="eaPill"></span></div>
+      <div class="ea-v"><b id="eaVal"></b><span id="eaLbl"></span></div>
+      <div class="ea-bar" id="eaBar"></div>
+      <div class="ea-lg" id="eaLg"></div>
+    </div>
+    <div class="rcard"><h3>전환점</h3><p id="rTurn"></p></div>
+    <div class="rcard"><h3>맛으로 번역</h3><div id="rTaste"></div></div>
+  </div>
+  <button class="abs cta press" style="left:858px;top:884px;width:451px;height:64px;border-radius:12px;background:#f94d21" data-go="loading">이 기억으로 디저트 만들기</button>
+  <!-- 프로필 카드 (이름·사진 탭하면 열림) -->
+  <div id="pfDim"></div>
+  <div id="pf" role="dialog" aria-label="프로필">
+    <button class="x press" id="pfX" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" stroke="#2d2c2e" stroke-width="2" stroke-linecap="round"><path d="M1 1l16 16M17 1 1 17"/></svg></button>
+    <div class="top"><div class="av" id="pfAv"></div><p class="nm" id="pfNm"></p><p class="ag" id="pfAg"></p><p class="ln" id="pfLn"></p></div>
+    <div class="hr2"></div>
+    <div class="sec"><p class="lb">자주 기록하는 감정</p><div class="chs" id="pfCh"></div></div>
+    <div class="hr2"></div>
+    <div class="sec"><p class="stat">지금까지 만든 디저트 <b id="pfCnt"></b></p></div>
+    <div class="sec"><p class="lb">최근 디저트</p><div class="ths" id="pfTh"></div><button class="arc press" id="pfArc">아카이브 전체 보기 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5"/></svg></button></div>
+  </div>
+</section>
+
+<!-- 03. 디저트 아카이브 -->
+<section class="scr" id="s-archive" data-s="archive">
+  <div class="abs" id="agrid"><div class="g" id="grid"></div></div>
+  <div class="abs fade-b"></div>
+  <button class="abs back press" style="left:52px;top:70px" data-go="detail"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg><span class="h1">디저트 아카이브</span></button>
+</section>
+
+<!-- 04. 아카이브 상세 -->
+<section class="scr" id="s-adetail" data-s="adetail">
+  <div class="abs" id="adPrev"><img id="adImg" alt=""></div>
+  <div class="abs" id="adScroll"><div style="display:flex;flex-direction:column;gap:37px">
+    <div class="bcard" style="display:flex;flex-direction:column;gap:18px">
+      <img src="assets/memory-photo.jpg" style="width:403px;height:227px;border-radius:4px;object-fit:cover" alt="">
+      <div><p class="h2" style="margin-bottom:11px" id="adSub"></p><p class="b" id="adStory"></p></div>
+      <div style="display:flex;gap:10px" id="adTags"></div>
+    </div>
+    <div class="bcard" style="display:flex;flex-direction:column;gap:24px">
+      <div><p class="h2" style="margin-bottom:11px">기억의 해석</p><p class="b" id="adInterp"></p></div>
+      <div><p class="h2" style="margin-bottom:11px">감각으로의 변환</p><p class="b" id="adSense"></p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:15px">
+      <p style="font-size:24px;line-height:25px;font-weight:600;letter-spacing:-.24px" id="adDessertT"></p>
+      <div class="bcard" style="display:flex;flex-direction:column;gap:24px" id="adSpec"></div>
+    </div>
+  </div></div>
+  <div class="abs" id="adCol"></div>
+  <div class="abs fade-t" style="left:535px;top:141px;width:456px"></div>
+  <div class="abs fade-t" style="left:1064px;top:141px;width:250px"></div>
+  <div class="abs fade-t" style="left:1064px;top:972px;width:250px;transform:rotate(180deg)"></div>
+  <div class="abs" style="left:52px;top:70px;display:flex;gap:24px;align-items:center">
+    <button class="press" style="width:48px;height:48px;display:grid;place-items:center" data-go="archive" aria-label="뒤로"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg></button>
+    <p class="h1" id="adTitle"></p>
+  </div>
+  <button class="abs press" style="left:1255px;top:60px;width:48px;height:48px;display:grid;place-items:center" data-go="detail" aria-label="닫기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l16 16M22 6 6 22"/></svg></button>
+</section>
+
+<!-- 05. 로딩 -->
+<section class="scr" id="s-loading" data-s="loading">
+  <!-- 로딩 오브젝트: Gradient Object Lab 프린터 (모양 36390 · 색 36429) → js/printer-36390.js -->
+  <div class="abs" id="ldObj"></div>
+  <p class="abs h1 cx" style="top:70px;font-size:53px;color:#faf9f7">디저트를 준비하고 있어요</p>
+  <p class="abs cx" style="top:138px;font-size:30px;line-height:40px;font-weight:600;letter-spacing:-.6px;color:#faf9f7">당신의 이야기가 특별한 디저트가 됩니다.</p>
+</section>
+
+<!-- 06·07. 디저트 등장 / 터치 시 -->
+<section class="scr" id="s-reveal" data-s="reveal">
+  <button class="abs back press" style="left:52px;top:70px;z-index:3" id="rvBack" aria-label="뒤로"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg></button>
+  <div class="abs h1 cx" style="top:70px;left:255px;right:255px" id="rvTitle"></div>
+  <p class="abs h2 cx fadeable" style="top:188px" id="rvSub">세 가지 중 원하는 디저트를 선택해 주세요.</p>
+  <div id="rvItems"></div>
+  <div id="rvCards"></div>
+  <p class="abs h2 dpill fadeable hide" id="rvPill"></p>
+  <button class="abs cta fadeable hide" style="left:0;top:930px;width:1366px;height:94px" id="rvCta" data-go="preview">자세히 보기</button>
+</section>
+
+<!-- 08. 디저트 프리뷰 -->
+<section class="scr" id="s-preview" data-s="preview">
+  <div id="pv"><div id="pvIn"><canvas id="pvCv" width="900" height="900"></canvas><img id="pvA" alt=""><img id="pvB" alt="" style="opacity:0"></div><div id="dcUi"><span id="dcLbl">변화 전</span><span class="bar"><i id="dcFill"></i></span></div></div>
+  <div class="guide" id="gSwipe" style="left:0;right:0;top:416px">
+    <div class="ib"><svg width="44" height="44" viewBox="0 0 256 256" fill="#2d2c2e"><g transform="translate(256 0) scale(-1 1)"><path d="M256,56a12,12,0,0,1-12,12H201l11.51,11.51a12,12,0,1,1-17,17l-32-32a12,12,0,0,1,0-17l32-32a12,12,0,1,1,17,17L201,44h43A12,12,0,0,1,256,56Zm-68,60a31.860,31.860,0,0,0-11.22,2A32,32,0,0,0,140,101V76a32,32,0,0,0-64,0v66.83A32,32,0,0,0,24.28,180l.12.2,25.31,42A12,12,0,0,0,70.27,209.8L45,167.92A8,8,0,0,1,58.92,160l.21.34,18.68,30A12,12,0,0,0,100,184V76a8,8,0,0,1,16,0v68a12,12,0,0,0,24,0V132a8,8,0,0,1,16,0v20a12,12,0,0,0,24,0v-4a8,8,0,0,1,16,0v36c0,11.080-1.28,21.67-3.42,28.32a12,12,0,1,0,22.84,7.36c3-9.16,4.58-21.83,4.58-35.68V148A32,32,0,0,0,188,116Z"/></g></svg></div>
+    <p class="h1">오른쪽으로 끌어보세요</p>
+  </div>
+  <div class="guide" id="gTap" style="left:0;right:0;top:442px">
+    <div class="ib" style="box-shadow:0 4px 16px rgba(0,0,0,.12)"><svg width="44" height="44" viewBox="0 0 256 256" fill="#2d2c2e"><path d="M228,156v36c0,13.85-1.63,26.52-4.58,35.68a12,12,0,1,1-22.84-7.36c2.14-6.65,3.42-17.24,3.42-28.32V156a8,8,0,0,0-16,0v4a12,12,0,0,1-24,0V140a8,8,0,0,0-16,0v12a12,12,0,0,1-24,0V84a8,8,0,0,0-16,0V192a12,12,0,0,1-22.18,6.34l-18.68-30-.21-.34A8,8,0,0,0,53,175.92L78.27,217.8a12,12,0,0,1-20.56,12.39l-25.31-42-.12-.2A32,32,0,0,1,84,150.83V84a32,32,0,0,1,64,0v25a32,32,0,0,1,36.78,17A32,32,0,0,1,228,156ZM56,96A12,12,0,0,0,68,84a48,48,0,0,1,96,0,12,12,0,0,0,24,0A72,72,0,0,0,44,84,12,12,0,0,0,56,96Z"/></svg></div>
+    <p class="h1">터치하며 변화시켜보세요</p>
+  </div>
+  <div class="abs" id="flavor"></div>
+
+  <div class="panel" id="pInfo" style="top:142px;height:717px">
+    <p class="abs h1" style="left:37px;top:37px" id="piName"></p>
+    <p class="abs bl" style="left:37px;top:109px;width:412px" id="piDesc"></p>
+    <div id="piRows"></div>
+  </div>
+  <div class="panel" id="pSec" style="top:171px;height:660px">
+    <p class="abs h2" style="left:27px;top:27px">단면 분석</p>
+    <img class="abs" src="assets/core-shell.png" style="left:29px;top:78px;width:164px;height:164px;border-radius:6px" alt="">
+    <p class="abs h2" style="left:217px;top:132px" id="psStruct"></p>
+    <p class="abs b" style="left:217px;top:162px" id="psStructD"></p>
+    <div class="hr" style="top:273px"></div>
+    <p class="abs h2" style="left:29px;top:293px">레이어 구성</p>
+    <div id="psLayers"></div>
+    <div class="hr" style="top:536px"></div>
+    <p class="abs h2" style="left:29px;top:556px">맛의 변화</p>
+    <p class="abs bl" style="left:30px;top:593px" id="psFlow"></p>
+  </div>
+
+  <button class="abs back press" style="left:52px;top:70px" data-go="reveal"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg><span class="h1">Dessert Preview</span></button>
+  <button class="lbtn fill press" id="bAnalyze" style="right:242px"><span>구조 알아보기</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#2d2c2e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13 13 5M6.5 5H13v6.5"/></svg></button>
+  <button class="lbtn fill press hide" id="bClose" style="left:1225px"><span>닫기</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#2d2c2e" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l8 8M13 5l-8 8"/></svg></button>
+  <button class="lbtn line press" id="bDone" style="left:1136px" data-go="done"><span>이 디저트로 결정</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#2d2c2e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 7 13l7.5-8"/></svg></button>
+  <div class="abs" id="seg"><span class="ind" id="segInd"></span>
+    <button data-m="full" class="on">전체 보기</button><button data-m="section">단면 보기</button><button data-m="change">변화 보기</button>
+  </div>
+  <div id="coach" aria-live="polite">
+    <svg width="1366" height="1024" viewBox="0 0 1366 1024">
+      <defs>
+        <clipPath id="coClip"><path id="coClipP" d=""/></clipPath>
+        <filter id="coGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feFlood flood-color="#ffeebf" flood-opacity=".75"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g id="coBaseG"><image id="coBase" x="0" y="0" href=""/></g>
+      <rect width="1366" height="1024" fill="#1d150a" fill-opacity=".74"/>
+      <g id="coSpot"><g id="coT"><rect id="coCream" width="1000" height="1000" fill="#faf9f7" clip-path="url(#coClip)"/><image id="coLit" x="0" y="0" href="" clip-path="url(#coClip)"/>
+        <path id="coLine" d="" fill="none" stroke="#faf2db" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" filter="url(#coGlow)"/></g></g>
+    </svg>
+    <div id="coCard"><div class="in"><span id="coChip"></span><p id="coTitle"></p><p id="coBody"></p></div>
+      <div id="coAct"><button id="coSkip" class="press">건너뛰기</button><button id="coNext" class="press">다음</button></div></div>
+  </div>
+</section>
+
+<!-- 99. 완료 -->
+<section class="scr" id="s-done" data-s="done">
+  <!-- 마지막 장면 영상 (로고 포함, 무음 반복) -->
+  <video class="bg" id="doneVid" src="media/done-cube.mp4" poster="assets/done-cube-poster.jpg" muted loop playsinline preload="auto" disablepictureinpicture></video>
+</section>
+
+<button id="home" class="off" aria-label="처음으로"><svg width="18" height="18" viewBox="0 0 256 256" fill="#2d2c2e"><path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z"/></svg>처음으로</button>
+<div id="devHot"></div>
+<div id="dev"><div class="box">
+  <p class="h2" style="margin-bottom:6px">화면 바로가기 (개발용)</p>
+  <p class="b" style="color:var(--ink-3);margin-bottom:14px">왼쪽 위 모서리를 1초 길게 누르면 열려요 · Figma 동기화 2026-12-03</p>
+  <div id="devList"></div>
+</div></div>
+</div>
+
+<script>
+{
+/* ================= 콘텐츠 데이터 =================
+   Figma가 업데이트되면 이 블록만 바꾸면 됩니다.
+   temp:true 는 Figma에 아직 해당 화면/문구가 없어서 Story 04 내용을 임시로 빌려 쓴 항목입니다. */
+const BASE = {
+  avatar:'assets/profile-04.jpg',
+  photos:[{src:'assets/photo-1.jpg',title:'반복된 일상',caption:'매일 같은 자리에서 수많은 순간을 기록했습니다.'},{src:'assets/memory-photo.jpg'}],
+  kicker:'23년의 시간이 쌓인 공간', head:['23년간 운영한','사진관의 마지막 날'],
+  moment:'오래된 사진 봉투를 정리하며, 그동안 사진관을 찾아온 사람들과 함께한 시간을 떠올렸습니다.',
+  feeling:'익숙한 공간을 떠나는 아쉬움과 오랫동안 자리를 지켜온 뿌듯함이 함께 남았습니다.',
+  keywords:['아쉬움','뿌듯함','소중한 일상']
+};
+const STORIES = [ // 캐러셀 카드(Figma 1030:2710) + 이야기 화면에 쓰는 정보
+  {photo:'assets/carousel-01.jpg',photos:[1,2,3,4,5].map(n=>({src:`assets/day-1-${n}.jpg`})),no:'Story 01',meta:'12월, 눈 오는 퇴근길',name:'도윤',call:'도윤',avatar:'assets/profile-01.jpg',age:'24세, 신입 사원',
+   title:'실수한 날,\n할머니에게 위로받은 하루',quote:'“할머니는 아무것도 묻지 않고 따뜻한 사과차를 내주셨다.”',chips:['위축','안도','다시 해볼 용기'],temp:true},
+  {photo:'assets/carousel-02.jpg',photos:[1,2,3,4].map(n=>({src:`assets/mt-${n}.jpg`})), // Figma 'MT' 섹션 (1110:266)
+   no:'Story 02',meta:'여름, 을왕리',name:'김윤지',call:'윤지',avatar:'assets/profile-02.jpg',age:'20세, 대학생',
+   title:'스무 살 첫 MT,\n친구들과 보낸 여름날',quote:'“처음 만났을 때는 어색했던 친구들과 어느새 편하게 장난치고 있었다.”',chips:['설렘','소속감','해방감'],temp:true},
+  {photo:'assets/carousel-03.jpg',photos:[1,2,3,4,5].map(n=>({src:`assets/day-3-${n}.jpg`})),no:'Story 03',meta:'금요일 밤, 한강',name:'서연',call:'서연',age:'29세, 직장인',
+   title:'평범한 금요일,\n뜻밖의 프러포즈를 받은 날',quote:'“트렁크가 열리자 핑크색 장미 사이로 ‘MARRY ME’가 보였다.”',chips:['놀라움','벅찬 감동','고마움'],temp:true},
+  {photo:'assets/carousel-04.jpg',photos:['손님을 기다리던 작은 대기실','수많은 얼굴이 서 있던 촬영 배경 앞','이름이 적힌 채 남은 인화 봉투','찾아가지 않은 사진 봉투 속, 23년의 얼굴들','한 장씩 정리해 둔 단골들의 앨범'].map((cap,i)=>({src:`assets/day-4-${i+1}.jpg`,cap})),no:'Story 04',meta:'마지막 날, 사진관',name:'최은정',call:'은정',age:'51세, 사진관 운영자',
+   title:'23년간 지켜온\n사진관의 마지막 날',quote:'“평범하게 반복되던 하루하루가 모여 특별한 시간이 되었다.”',chips:['아쉬움','뿌듯함','소중한 일상'],
+   profile:{line:'“23년간 동네 사진관을 지켜온 사람”',count:12}}
+];
+/* 퍼소나 프로필 사진 (Figma 1032:2773). 사진이 없는 퍼소나는 이름 첫 글자 */
+function personaAv(i){ const t=STORIES[i], a=t.avatar||(t.temp?null:BASE.avatar); return a?`<img src="${a}" alt="">`:t.call[0]; }
+/* 이야기 이해 오른쪽 리포트 (Figma 6282). emo = [이름, 비율, 색] */
+const EMO_COL = ['#f2683c','#a29511','#e9c94a'];
+const REPORT = [ // Story 01~03: 26졸전 Week9 Step 1·2 (Text & Emotion·기분/감정·향). 비율(%)은 정해진 값이 없어 임시
+  {sum:'첫 회사에서 실수한 날, 할머니의 조용한 위로', tags:['위로','할머니','다시 해볼 용기'],
+   emo:[['위축',40],['안도',35],['다시 해볼 용기',25]],
+   turn:['“일하다 보면 그럴 수도 있지” 하시는 할머니의 말에 마음이 놓인 순간.','위축된 마음이 안도로, 다시 해보려는 조심스러운 자신감으로 바뀜.'],
+   taste:[['따뜻한 사과차','사과차 젤리와 사과 커스터드'],['눈 내리는 퇴근길','눈 결정을 닮은 장식'],['김 서린 창','김 서린 창문 장식']]},
+  {sum:'어색했던 친구들과 가까워진 스무 살 첫 MT', tags:['첫 MT','친구','을왕리'],
+   emo:[['설렘',35],['소속감',35],['해방감',30]],
+   turn:['어두운 바다 위로 불꽃이 터지고 웃음소리가 끊이지 않던 밤.','어색함과 설렘이 친밀함과 해방감으로 바뀜.'],
+   taste:[['밤바다의 불꽃','큐브 속 노란 불꽃'],['함께한 물장구','굽이치는 파도 토핑'],['숙소 앞 저녁','구운 옥수수와 현미 튀일']]},
+  {sum:'금요일 밤 한강에서 받은 뜻밖의 프러포즈', tags:['프러포즈','한강','고마움'],
+   emo:[['놀라움',40],['벅찬 감동',35],['고마움',25]],
+   turn:['트렁크가 열리고 핑크 장미 사이로 MARRY ME가 보인 순간.','놀라움이 벅찬 감동으로, 다정함과 고마움으로 번짐.'],
+   taste:[['핑크 장미','장미꽃잎을 닮은 토핑'],['금빛 조명','노을빛 무스'],['빨개진 귀','무르익는 베리 알갱이']]},
+  {sum:'23년 지켜온 공간과의 작별', tags:['이별','오래된 시간','사람들'],
+   emo:[['아쉬움',55],['뿌듯함',30],['소중함',15]],
+   turn:['찾아가지 않은 사진 봉투를 정리하던 순간.','떠나는 아쉬움이 지켜온 시간에 대한 자부심으로 바뀜.'],
+   taste:[['바랜 사진 봉투','구운 캐러멜의 쌉싸름함'],['셔터 소리','얇게 부서지는 식감'],['오후 햇빛','따뜻한 버터 향']]}
+];
+REPORT.forEach(r=>r.emo.forEach((e,i)=>e.push(EMO_COL[i])));
+/* 감정 카드 아이콘 (Figma Emotion Card: 잎·빛나는 하트·김 나는 잔) */
+const EMO_ICONS = [
+ '<svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#FAF9F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 29C13 25 14 20 18 16V19C21 13 27 13 32 8C32 12 34 16 32 21L30 20C30 26 24 31 17 29Z"/><path d="M14 33C19 26 24 21 28 15M20 25V20M23 22L27 23"/><path d="M9 31C6 37 13 41 21 37"/></svg>',
+ '<svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#FAF9F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 36C20 33.6 11 27.5 11 22C11 16.3 18.5 14.7 23 20C27.5 14.7 35 16.3 35 22C35 27.5 26 33.6 23 36Z"/><path d="M23 7V11M13 9L15 12.5M33 9L31 12.5"/></svg>',
+ '<svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#FAF9F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 22H35C41 22 41 31 35 31H32"/><path d="M10 20H32V29C32 35 28 38 21 38C14 38 10 35 10 29V20Z"/><path d="M17 15C12 11 21 10 17 6M25 15C20 11 29 10 25 6"/></svg>'
+];
+/* 인트로 화면 사진·문장 (Figma 1046:1473). Story 02만 전용 사진이 있고 나머지는 카드 사진을 씀 */
+const INTRO = [
+  {photo:null},
+  {photo:'assets/intro-02.jpg', pos:'50% 64%', line:'처음엔 어색했던 친구들이 어느새 편하게 장난치고 있었다!'},
+  {photo:null},
+  {photo:null}
+];
+const INTRO_MOTION = { expand:900, ease:[.76,0,.24,1], back:700, typeMs:55, thinkMs:1500 }; // 영상1·영상2에서 잰 값
+/* AI × 퍼소나 대화 (Figma 1112:849). ai = Mellic AI(왼쪽), me = 퍼소나(오른쪽). Story 02는 Figma, 나머지는 26졸전 Week9 Text & Emotion 원문 문장으로 구성 */
+const CHATS = [
+  {slides:['assets/day-1-1.jpg','assets/day-1-3.jpg','assets/day-1-4.jpg'], msgs:[
+    ['ai','도윤님, 오늘 들려주실 기억은 어떤 날인가요?'],['me','첫 회사에서 크게 실수한 날이요'],
+    ['ai','많이 속상하셨겠어요. 그날 어디로 가셨어요?'],['me','눈 내리는 퇴근길에 할머니 집으로 갔어요. 할머니는 아무것도 묻지 않고 따뜻한 사과차를 내주셨어요'],
+    ['ai','그때 마음이 어땠어요?'],['me','“일하다 보면 그럴 수도 있지” 하시는 말에 마음이 놓였어요. 내일 다시 해볼 수 있을 것 같았어요'],
+    ['ai','좋아요. 그날의 위로와 다시 해보려는 마음을 디저트에 담아 볼게요.']]},
+  {slides:['assets/day-2-1.jpg','assets/intro-02.jpg','assets/day-2-5.jpg'], msgs:[
+    ['ai','윤지님, 오늘 들려주실 기억은 어떤 날인가요?'],['me','스무 살 첫 MT요! 을왕리에 갔었어요'],
+    ['ai','첫 MT라니 설렜겠어요. 처음 도착했을 땐 어땠나요?'],['me','솔직히 다들 어색해서 말도 별로 안 했어요 ㅎㅎ'],
+    ['ai','그 어색함은 언제 풀렸어요?'],['me','해 질 때쯤 누가 먼저 바다로 뛰어들어서 다 같이 바지 걷고 따라 들어갔는데, 물장난하다 보니까 어느새 다 친해져 있더라고요'],
+    ['ai','그 순간을 맛으로 표현한다면 어떤 느낌일까요?'],['me','톡 터지는 시원함! 그리고 노을처럼 달달했으면 좋겠어요'],
+    ['ai','좋아요. 그 여름날의 설렘과 해방감을 디저트에 담아 볼게요.']]},
+  {slides:['assets/day-3-1.jpg','assets/day-3-3.jpg','assets/day-3-4.jpg'], msgs:[
+    ['ai','서연님, 오늘 들려주실 기억은 어떤 날인가요?'],['me','금요일 밤에 남자친구가 자꾸 한강에 가자고 하더니, 프러포즈를 받았어요!'],
+    ['ai','정말요? 어떻게 받으셨어요?'],['me','트렁크가 열리자 핑크색 장미 사이로 MARRY ME가 보였어요ㅜㅜ'],
+    ['ai','그 순간 어떤 기분이었어요?'],['me','웃음도 나고 눈물도 나고, 무슨 말을 했는지도 기억이 안 나요ㅋㅋ 생각할수록 귀엽고 고마워요'],
+    ['ai','좋아요. 뜻밖의 놀라움과 벅찬 감동을 디저트에 담아 볼게요.']]},
+  {slides:['assets/day-4-1.jpg','assets/day-4-3.jpg','assets/day-4-4.jpg'], msgs:[
+    ['ai','은정님, 오늘 들려주실 기억은 어떤 날인가요?'],['me','23년 동안 운영한 사진관의 마지막 날이에요'],
+    ['ai','정말 긴 시간이네요. 마지막 날 무엇을 하셨어요?'],['me','오래된 사진 봉투들을 정리하면서 그동안 만났던 사람들과 시간이 하나씩 떠올랐어요'],
+    ['ai','그때 어떤 마음이 드셨어요?'],['me','익숙했던 공간을 떠나는 게 아쉽기도 했지만, 오랫동안 이 자리를 지켜왔다는 뿌듯함도 느꼈어요'],
+    ['ai','좋아요. 아쉬움과 뿌듯함이 함께 남는 디저트로 만들어 볼게요.']]}
+];
+/* 대화 모션 값 — 레퍼런스 영상(채팅)에서 잰 값 */
+const CHAT_MOTION = { riseMs:600, panelDelay:520, firstDelay:650, typingMs:950, sameGap:650, turnGap:1050, push:340,
+  pushEase:'cubic-bezier(.34,1.3,.55,1)', fadeTop:150, endHold:1400, toMobile:750, ctaDelay:550, slideEvery:0 };
+/* 프로필 카드 (Figma 1019:2193). Story 01–03은 Figma에 없어 임시 문구 (temp) */
+const PROFILE_TEMP = ['“첫 회사에 적응해 가는 사회 초년생”','“스무 살 첫 여름을 친구들과 보낸 대학생”','“뜻밖의 고백에 웃다가 울어버린 사람”'];
+const PROFILE_THUMBS = ['assets/profile-thumb-01.jpg','assets/profile-thumb-02.jpg','assets/profile-thumb-03.jpg'];
+/* 캐러셀 모션 값 — 레퍼런스 영상(커버플로우)에서 잰 값 */
+const CF = {
+  side:379,        // 양옆 카드 중심까지 거리(px) — Figma 100/858
+  sideScale:.8,    // 408/510
+  backScale:.647,  // 330/510
+  tilt:16,         // 양옆 카드 Y축 기울기(°), 바깥쪽 모서리가 뒤로
+  dimSide:.4, dimBack:.6,
+  pull:.17,        // 넘기는 중간에 카드가 뒤로 물러나는 정도(크기 감소)
+  spread:.26,      // 넘기는 중간에 두 카드가 벌어지는 정도
+  dur:760,         // 한 장 넘김 시간(ms)
+  ease:[.35,0,.15,1],
+  enterDelay:220, enterDur:820, start:1 // 처음엔 Story 02가 가운데 (Figma와 동일)
+};
+
+/* 디저트 — 퍼소나별 3개 (Figma 26졸전 Week9 Dessert Example 1~4, 왼쪽→오른쪽 순서)
+   turntable: 72장 = 0°~355° 5°씩 (블렌더 렌더, 바탕을 크림색으로 맞춰 webp로 줄임)
+   clamp: 돌면서 장식이 바뀌는 렌더 → 0°/355° 끝에서 멈춤(한 바퀴 넘어가지 않음). 도윤 2개만 장식이 안 바뀌어 한 바퀴 끝없이 돎
+   after: '변화 보기'에서 보여줄 변화 후 렌더 (도윤)
+   이름·설명은 26졸전 Week9 Dessert Example 1~4(Figma 2308:8153 외). cardName·chips는 설명에서 뽑은 재료·장식. rate(달콤함·상큼함·식감)는 정해진 값이 없어 임시 */
+const DPOS = [{rect:[28,290,464,346],card:88},{rect:[439,276,497,373],card:516},{rect:[887,295,448,335],card:944}];
+const TTC = (k,o={}) => ({count:72, sheet:`tts/${k}-{j}.webp`, per:12, cols:4, cell:800, ...o}); // 12장씩 4×3 한 장(시트)으로 묶음
+const PENDING_IMG = 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect x="190" y="190" width="420" height="420" rx="28" fill="none" stroke="#c9c3ba" stroke-width="4" stroke-dasharray="14 12"/><text x="400" y="412" text-anchor="middle" font-family="Pretendard,Apple SD Gothic Neo,sans-serif" font-size="34" fill="#a49d94">렌더 준비 중</text></svg>');
+const DESSERT_SETS = [
+  [ // 도윤 — 할머니 사과차
+    {k:'d1a', name:'품은 온기', cardName:'사과차 젤리, 꿀 무스', clamp:false, chips:["사과차 젤리", "꿀 무스", "사과 커스터드"], desc:"반투명한 사과차 젤리 속에 꿀 무스와 황금빛 사과 커스터드 코어를 겹치고, 눈 결정을 닮은 장식으로 차가운 하루 끝에 전해진 할머니의 따뜻한 위로를 표현한 디저트.", rate:[3,2,3], after:'d1a-after'},
+    {k:'d1b', name:'녹아내린 마음', cardName:'홍차·사과빛 곡선 층', clamp:false, chips:["홍차", "사과", "김 서린 창문"], desc:"짙은 홍차색에서 따뜻한 사과빛과 아이보리로 이어지는 부드러운 곡선의 층과 김 서린 창문을 닮은 장식으로, 굳어 있던 마음이 위로를 통해 서서히 풀리는 과정을 표현한 디저트.", rate:[4,2,2], after:'d1b-after'},
+    {k:'d1c', name:'눈 속에서도', cardName:'청회색·황금빛 두 층', chips:["청회색","황금빛","둥근 장식"], desc:"차가운 청회색과 따뜻한 황금빛이 마주하는 두 층과 황금빛으로 물드는 둥근 장식으로, 여전히 추운 겨울 속에서도 한결 가벼워진 마음을 표현한 디저트.", rate:[3,3,2]} ],
+  [ // 윤지 — 을왕리 MT
+    {k:'d2a', name:'터지는 여름', cardName:'바닷빛 큐브, 노란 불꽃', chips:["바닷빛", "노란 불꽃", "뻗은 장식"], desc:"투명한 바닷빛 큐브 속 퍼지는 노란 불꽃과 자유롭게 뻗은 장식으로, 친구들과 함께한 스무 살 여름의 설렘과 해방감을 표현한 디저트.", rate:[2,5,4]},
+    {k:'d2b', name:'파도 사이 웃음', cardName:'파도 토핑, 하얀 조각', chips:["푸른 파도", "하얀 조각", "물장구"], desc:"굽이치는 푸른 파도 토핑과 나란히 모인 하얀 조각들로, 함께 물장구치며 낯설었던 친구들과 점차 가까워진 여름 하루를 표현한 디저트.", rate:[3,3,2]},
+    {k:'d2c', name:'피어오른 저녁', cardName:'바다색 무스, 현미 튀일', chips:["구운 옥수수", "흑임자", "파인애플"], desc:"바다색 무스 속에 구운 옥수수와 흑임자, 파인애플 캐러멜을 겹친 원형 코어와 연기처럼 피어오르는 현미 튀일 장식으로, 함께 음식을 나누며 어색함이 사라지던 저녁의 온기를 표현한 디저트.", rate:[3,2,3]} ],
+  [ // 서연 — 프로포즈
+    {k:'d3a', name:'뜻밖의 마음', cardName:'복숭아빛 무스, 베리 알갱이', chips:["복숭아빛", "연둣빛", "베리"], desc:"복숭아빛에서 연둣빛으로 이어지는 무스와 무르익는 베리 알갱이로 예상하지 못한 고백에 커져가는 마음을 표현한 디저트.", rate:[4,3,2], clamp:true},
+    {k:'d3b', name:'차오른 설렘', cardName:'딸기 젤리, 스트로베리 무스', chips:["딸기", "스트로베리", "장미꽃잎"], desc:"루비빛 딸기 젤리와 이어진 스트로베리 무스, 장미꽃잎을 닮은 토핑으로 갑작스러운 고백의 놀람이 벅찬 설렘으로 번지는 순간을 표현한 디저트.", rate:[3,4,2]},
+    {k:'d3c', name:'노을 속 약속', cardName:'노을빛 무스, 다크 초콜릿', chips:["다크 초콜릿", "바닐라빈", "화이트 초콜릿"], desc:"노을빛을 담은 무스 속에 다크 초콜릿과 바닐라빈, 화이트 초콜릿을 겹겹이 감싸고, 부드럽게 풀리는 아이보리 리본 장식으로 놀람 끝에 찾아온 깊은 감동을 표현한 디저트.", rate:[4,1,3], clamp:true} ],
+  [ // 은정 — 사진관
+    {k:'d4a', name:'켜켜이 쌓인 날들', cardName:'세피아·황금빛 층', chips:["세피아", "황금빛", "필름 장식"], desc:"세피아빛에서 따뜻한 황금빛으로 이어지는 층과 필름을 닮은 장식으로, 반복된 하루가 쌓여 특별해진 23년을 표현한 디저트.", rate:[4,1,3], clamp:true},
+    {k:'d4b', name:'마지막 한 장', cardName:'명암 대비, 황금빛 프레임', chips:["명암 대비", "황금빛 프레임", "사진"], desc:"사진의 명암을 닮은 대비와 비스듬히 놓인 황금빛 프레임으로, 사진관의 마지막 날에 느낀 아쉬움과 오래 자리를 지킨 뿌듯함을 담은 디저트.", rate:[2,3,3]},
+    {k:'d4c', name:'평범한 날의 빛', cardName:'둥근 형태, 황금빛 장식', chips:["둥근 형태", "다양한 층", "황금빛 장식"], desc:"나란히 놓인 둥근 형태와 다양한 층, 꼭대기의 황금빛 장식으로 수많은 사람과 함께한 일상이 소중한 기억으로 남는 순간을 표현한 디저트.", rate:[3,2,3]} ]
+].map(set=>set.map((d,i)=>({...DPOS[i], ...d, temp:true,
+   // 디저트 등장(선택 전) 화면: 변화 후 모습 / 프리뷰 첫 화면: 변화 전 0°
+   img: !d.k ? PENDING_IMG : d.after ? `tt/${d.after}/000.webp` : d.clamp===false ? `tt/${d.k}/000.webp` : `tt/${d.k}/071.webp`,
+   preview: d.k ? `tt/${d.k}/000.webp` : PENDING_IMG,
+   turntable: d.k ? TTC(d.k,{clamp: d.clamp!==false}) : null,
+   after: d.after ? TTC(d.after) : null,
+   alt: d.alt ? TTC(d.alt,{clamp:true}) : null })));
+let DESSERTS = DESSERT_SETS[3];
+const INFO = { // 구조 분석 패널 (전체 보기) — 품은 온기
+  desc:'반투명한 사과차 젤리 속에 꿀 무스와 황금빛 사과 커스터드 코어를 겹치고, 눈 결정을 닮은 장식으로 차가운 하루 끝에 전해진 할머니의 따뜻한 위로를 표현한 디저트.',
+  rows:[['눈 결정','퇴근길에 내리던 눈을 상단의 투명한 결정 장식으로 표현했어요.',289,'assets/thumb_top.webp'],
+        ['따뜻한 사과차','할머니가 건네준 따뜻한 사과차를 황금빛 사과 필링으로 표현했어요.',386,'assets/thumb_amber.webp'],
+        ['할머니의 위로','할머니의 따뜻한 위로를 중심을 부드럽게 감싸는 크림 구조로 표현했어요.',372,'assets/thumb_cream.webp']],
+  struct:'Core - Shell', structD:'겹겹이 감싸는 중심-외피 구조',
+  layers:[['#b5c943','반투명 젤리','탄력 있는 식감이에요',30,355,108],['#faf9f7','사과 향 크림','부드러운 식감이에요',320,355,398],['#ffd1d1','사과 필링','진한 단맛과 향이 나요',30,439,108]],
+  flow:['은은한 시작','부드러운 크림','진한 사과 풍미']
+};
+const ARCHIVE = { // 그리드 순서(Figma 3줄×4칸)
+  tiles:['archive-01','archive-02','archive-03','archive-04','archive-05','archive-06','archive-07','archive-08','archive-01','archive-07','archive-04','archive-01'],
+  title:'봄을 발견한 날', sub:'봄을 기다리던 날',
+  story:'사진관을 운영하다 보면 계절이 바뀌는 것도 모르고 하루를 보냅니다. 어느날 문을 열고 나오니 가게 앞에 작은 꽃들이 피어 있어서 저도 모르게 신이 나 사진을 막 찍었네요. ㅎㅎ<br>매일 지나치던 길이 오늘따라 새롭게 보였습니다. 바쁜 일상 속에서 잠시 멈춰 바라봤던 그 봄의 풍경을 작은 디저트에 담아두고 싶었습니다.',
+  tags:['초봄','꽃구경','설렘','행복','따뜻함'],
+  interp:'사진관 앞에 피어난 작은 꽃과 따뜻한 봄 햇살에서 ‘설렘’, ‘따뜻함’, ‘작은 행복’이라는 감각 키워드를 도출했습니다.',
+  sense:'사진관 앞에 피어난 작은 꽃과 따뜻한 봄 햇살에서 ‘설렘’, ‘따뜻함’, ‘작은 행복’이라는 감각 키워드를 도출했습니다.',
+  dessertT:'봄의 기억을 담은 디저트',
+  spec:[['Shape','작은 꽃을 간직한 투명한 입방체로 봄날의 장면을 표현',true],['Texture','서로 다른 물성의 내부층을 조합해 씹는 순서에 따른 감각 변화를 설계',true],['Flavor','꿀의 은은한 단맛에서 유자의 산뜻한 향으로 이어지는 경험 설계',false]]
+};
+const LOADING_MS = 4100, DONE_MS = 7000, IDLE_MS = 120000;
+
+/* ================= 엔진 ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const stage = $('#stage');
+let scale = 1;
+/* 화면 비율이 거의 같으면(아이패드 4:3) 가장자리까지 꽉 채움 — 넘치는 건 1px 남짓. 비율이 많이 다르면 전체가 보이게 맞춤 */
+const fit = () => { const sx=innerWidth/1366, sy=innerHeight/1024, r=Math.max(sx,sy)/Math.min(sx,sy);
+  scale = r<1.015 ? Math.max(sx,sy) : Math.min(sx,sy); stage.style.transform = `translate(-50%,-50%) scale(${scale})`; };
+addEventListener('resize', fit); fit();
+
+const st = { story:3, focus:null, dessert:1, mode:'full', panel:false, archive:2, timers:[] };
+const later = (fn, ms) => st.timers.push(setTimeout(fn, ms));
+let cur = 'start', prevScr = null;
+function go(name){
+  if(name===cur) return;
+  st.timers.forEach(clearTimeout); st.timers = [];
+  $$('.scr').forEach(s => s.classList.toggle('on', s.dataset.s===name));
+  prevScr = cur; cur = name;
+  $('#home').classList.toggle('off', name==='start' || name==='done');
+  (ENTER[name]||(()=>{}))();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if(b) go(b.dataset.go); });
+
+const ENTER = {
+  start(){ st.focus=null; st.panel=false; st.mode='full'; const v=$('#startVid'); try{ v.currentTime=0; const p=v.play(); p&&p.catch&&p.catch(()=>{}); }catch(_){} },
+  story(){ const from=prevScr; if(from==='start') { cfs.pos=CF.start; cfEnter(); } else { cfs.enter=1; cfs.pos=cfIndex(); cfPlace(); } },
+  intro(){},
+  detail: renderDetail,
+  archive(){},
+  adetail: renderADetail,
+  loading(){ st.focus=null; later(()=>go('reveal'), LOADING_MS); },
+  reveal(){ renderReveal(st.focus===null); },
+  preview(){ st.mode='full'; st.panel=false; st.guided={}; layoutPreview(); },
+  done(){ const v=$('#doneVid'); try{ v.currentTime=0; const p=v.play(); p&&p.catch&&p.catch(()=>{}); }catch(_){} later(()=>go('start'), DONE_MS); }
+};
+
+/* 00 */
+const FULLSCREEN = false; // 전시 배포 단계에서 true로 켭니다 (지금은 꺼둠)
+$('#s-start').addEventListener('click', () => {
+  if(FULLSCREEN){
+    const el=document.documentElement, rf=el.requestFullscreen||el.webkitRequestFullscreen;
+    try{ if(rf && !document.fullscreenElement && !document.webkitFullscreenElement) { const p=rf.call(el); p&&p.catch&&p.catch(()=>{}); } }catch(_){}
+  }
+  go('story');
+});
+$('#s-done').addEventListener('click', () => go('start'));
+$('#home').addEventListener('click', () => go('start'));
+
+/* 01 */
+/* 커버플로우: pos(실수)=가운데에 있는 카드 번호. 각 카드의 상대 위치 s=i-pos 로 모양을 계산 */
+const cf = $('#cf'), N = STORIES.length;
+const GO_ICON = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#655c05" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5"/></svg>';
+cf.innerHTML = STORIES.map((s,i)=>`<div class="cc" data-i="${i}"><img src="${s.photo}" alt="">
+  <div class="scrim"></div><p class="stitle">${s.title}</p>
+  <div class="info">
+    <p class="ttl">${s.title}</p><div class="per"><b>${s.name}</b><span>${s.age}</span></div>
+    <div class="bot"><div class="gch">${s.chips.map(c=>`<span>${c}</span>`).join('')}</div></div></div>
+  <div class="dim"></div></div>`).join('');
+$('#cfDots').innerHTML = STORIES.map(()=>'<i></i>').join('');
+const ccs = $$('.cc'), cdots = $$('#cfDots i');
+const ccParts = ccs.map(c=>({el:c, info:c.querySelector('.info'), st:c.querySelector('.stitle'), dim:c.querySelector('.dim')}));
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const bez = (x1,y1,x2,y2)=>t=>{ // cubic-bezier 이징
+  let u=t; for(let k=0;k<8;k++){ const x=3*(1-u)*(1-u)*u*x1+3*(1-u)*u*u*x2+u*u*u-t, dx=3*(1-u)*(1-u)*x1+6*(1-u)*u*(x2-x1)+3*u*u*(1-x2); if(Math.abs(dx)<1e-6)break; u=clamp(u-x/dx,0,1); }
+  return 3*(1-u)*(1-u)*u*y1+3*(1-u)*u*u*y2+u*u*u; };
+const cfEase = bez(...CF.ease);
+const cfs = { pos:CF.start, enter:1, anim:null };
+const rel = (i,pos)=>{ let d=((i-pos)%N+N)%N; if(d>=N/2) d-=N; return d; };
+
+function cfPlace(){
+  const pos=cfs.pos, fr=pos-Math.floor(pos), k=Math.sin(Math.PI*fr); // k: 넘기는 중간일수록 1
+  ccParts.forEach((p,i)=>{
+    const s=rel(i,pos), a=Math.abs(s), sg=Math.sign(s)||1;
+    let x,sc,rot,op,dim;
+    if(a<=1){ x=s*CF.side; sc=1-(1-CF.sideScale)*a; rot=-s*CF.tilt; op=1; dim=CF.dimSide*a; }
+    else { const t=a-1; x=sg*CF.side*(1-t); sc=lerp(CF.sideScale,CF.backScale,t); rot=-sg*CF.tilt*(1-t); op=clamp(1-t*2,0,1); dim=lerp(CF.dimSide,CF.dimBack,t); }
+    // 넘기는 중간: 전체가 뒤로 물러나고(작아짐) 서로 벌어짐 — 레퍼런스 영상의 '빠졌다가 들어오는' 느낌
+    sc*=1-CF.pull*k; x*=1+CF.spread*k; rot*=1-.35*k;
+    // 첫 진입: 양옆 카드가 가운데 카드 뒤에서 펼쳐져 나옴
+    const e=cfs.enter; if(e<1 && a>.5){ x*=e; sc=lerp(CF.backScale,sc,e); rot*=e; op*=e; }
+    p.el.style.transform=`translate3d(${x.toFixed(2)}px,0,0) scale(${sc.toFixed(4)}) rotateY(${rot.toFixed(2)}deg)`;
+    p.el.style.opacity=op.toFixed(3);
+    p.el.style.zIndex=String(100-Math.round(a*20));
+    p.el.style.visibility=op<.01?'hidden':'visible';
+    p.dim.style.opacity=dim.toFixed(3);
+    const io=clamp(1-a*2.6,0,1);              // 가운데 글: 가운데에 가까울수록 보임
+    p.info.style.opacity=io.toFixed(3); p.info.style.transform=`translateY(${((1-io)*18).toFixed(1)}px)`;
+    p.st.style.opacity=clamp((a-.45)*2.4,0,1).toFixed(3); // 양옆 제목
+    p.el.classList.toggle('r', s>0);
+  });
+  const ci=((Math.round(pos)%N)+N)%N; cdots.forEach((d,j)=>d.classList.toggle('on',j===ci));
+}
+function cfTween(prop, to, dur, ease, done){
+  cancelAnimationFrame(cfs.anim); const from=cfs[prop], t0=performance.now(); cfs.moving=true;
+  const step=now=>{ const t=clamp((now-t0)/dur,0,1); cfs[prop]=from+(to-from)*ease(t); cfPlace(); if(t<1) cfs.anim=requestAnimationFrame(step); else { cfs.moving=false; done&&done(); } };
+  cfs.anim=requestAnimationFrame(step);
+}
+const cfGoTo = target => { const d=Math.abs(target-cfs.pos); cfTween('pos', target, CF.dur*clamp(d,.55,1.6), cfEase, ()=>{ cfs.pos=((Math.round(cfs.pos)%N)+N)%N; cfPlace(); }); };
+const cfIndex = () => ((Math.round(cfs.pos)%N)+N)%N;
+function cfEnter(){ cfs.pos=cfIndex(); cfs.enter=0; cfPlace(); setTimeout(()=>{ if(cur==='story') cfTween('enter',1,CF.enterDur,bez(.2,.7,.2,1)); else {cfs.enter=1;cfPlace();} }, CF.enterDelay); }
+cfPlace();
+
+// 끌기(스와이프) + 탭
+let drag=null;
+cf.addEventListener('pointerdown', e=>{ if(cfs.enter<1) return; cancelAnimationFrame(cfs.anim); cfs.moving=false; drag={x0:e.clientX, p0:cfs.pos, moved:false, hist:[[performance.now(),e.clientX]], card:e.target.closest('.cc'), go:e.target.closest('.goBtn')}; cf.setPointerCapture(e.pointerId); });
+cf.addEventListener('pointermove', e=>{ if(!drag) return; const dx=(e.clientX-drag.x0)/scale; if(Math.abs(dx)>8){ drag.moved=true; cf.classList.add('drag'); }
+  if(drag.moved){ cfs.pos=drag.p0-dx/(CF.side*1.15); cfPlace(); }
+  drag.hist.push([performance.now(),e.clientX]); if(drag.hist.length>6) drag.hist.shift(); });
+const cfUp = e=>{ if(!drag) return; const d=drag; drag=null; cf.classList.remove('drag');
+  if(!d.moved){ // 탭
+    if(!d.card){ cfGoTo(Math.round(cfs.pos)); return; }
+    const i=+d.card.dataset.i, s=rel(i,cfs.pos);
+    if(Math.abs(s)<.5){ st.story=i; openIntro(); }       // 가운데 카드(또는 → 버튼) = 인트로로 확대
+    else cfGoTo(Math.round(cfs.pos)+Math.round(s));        // 옆 카드 = 가운데로 불러오기
+    return; }
+  const h=d.hist, [t1,x1]=h[0], [t2,x2]=h[h.length-1], v=(x2-x1)/scale/Math.max(1,t2-t1); // px/ms
+  let target=Math.round(cfs.pos);
+  if(Math.abs(v)>.35) target = v<0 ? Math.floor(cfs.pos)+1 : Math.ceil(cfs.pos)-1;   // 빠르게 튕기면 한 장
+  target=clamp(target, Math.round(d.p0)-1, Math.round(d.p0)+1);
+  cfGoTo(target); };
+cf.addEventListener('pointerup', cfUp); cf.addEventListener('pointercancel', cfUp);
+// 마우스 휠·트랙패드 스크롤: 일정량 이상 스크롤하면 바로 한 장 넘기고, 이어지는 관성 스크롤은 무시
+const wh={acc:0, lock:false, last:0, quiet:0, reset:0};
+$('#s-story').addEventListener('wheel', e=>{
+  if(cur!=='story' || cfs.enter<1 || drag) return;
+  e.preventDefault();
+  let d = Math.abs(e.deltaX)>Math.abs(e.deltaY) ? e.deltaX : e.deltaY;  // 가로·세로 모두 (아래/오른쪽 = 다음)
+  if(e.deltaMode===1) d*=40; else if(e.deltaMode===2) d*=800;
+  const mag=Math.abs(d), prev=wh.last; wh.last=mag;
+  clearTimeout(wh.quiet); wh.quiet=setTimeout(()=>{ wh.lock=false; wh.acc=0; wh.last=0; }, 160); // 스크롤이 멈추면 잠금 해제
+  if(wh.lock){
+    // 관성으로 줄어드는 스크롤은 무시. 넘김이 끝난 뒤 다시 세게 밀면(새 제스처) 다음 장
+    if(!cfs.moving && mag>24 && mag>prev*1.6){ wh.lock=false; wh.acc=0; } else return;
+  }
+  wh.acc+=d; clearTimeout(wh.reset); wh.reset=setTimeout(()=>{ wh.acc=0; }, 220);
+  if(Math.abs(wh.acc)>=30){ cfGoTo(Math.round(cfs.pos)+Math.sign(wh.acc)); wh.acc=0; wh.lock=true; }
+}, {passive:false});
+$('#cfDots').addEventListener('click', e=>{ const i=$$('#cfDots i').indexOf(e.target); if(i<0) return; cfGoTo(cfs.pos + rel(i,cfs.pos)); });
+addEventListener('keydown', e=>{ if(cur!=='story') return; if(e.key==='ArrowRight') cfGoTo(Math.round(cfs.pos)+1); if(e.key==='ArrowLeft') cfGoTo(Math.round(cfs.pos)-1); if(e.key==='Enter'){ st.story=cfIndex(); openIntro(); } });
+
+/* 02 */
+const track = $('#track');
+function renderDetail(){
+  $('#s-detail').classList.remove('pf-on');
+  const s = {...BASE, ...STORIES[st.story]}, R = REPORT[st.story];
+  $('#dTitle').textContent = s.title.replace(/\n/g,' ');
+  $('#dAvatar').innerHTML = personaAv(st.story);
+  $('#dName').textContent = s.name; $('#dAge').textContent = s.age;
+  // 사진 아래 감정 카드 3개
+  const EX = [[60,242],[320,244],[582,242]];
+  $('#dEmo').innerHTML = s.chips.map((c,i)=>`<div class="emo" style="left:${EX[i][0]}px;width:${EX[i][1]}px">${EMO_ICONS[i]}<span>${c}</span></div>`).join('');
+  // 리포트
+  $('#rSum').textContent = R.sum; $('#rTags').innerHTML = R.tags.map(t=>`<span>${t}</span>`).join('');
+  $('#rTurn').innerHTML = R.turn.map(t=>t).join('<br>');
+  $('#rTaste').innerHTML = R.taste.map(([a,b])=>`<div class="rtaste"><span class="a">${a}</span><span class="ar">→</span><span class="b">${b}</span></div>`).join('');
+  eaRender(-1, true);
+  $('#dRep').scrollTop = 0; $('#dRep').classList.remove('end');
+  // 사진 + 한 줄 캡션
+  track.innerHTML = s.photos.map((p,i)=>`<div class="slide${i?'':' cur'}"><img class="inner" src="${p.src}" alt="" draggable="false">${p.cap?`<div class="cap"><div>${p.cap}</div></div>`:''}</div>`).join('');
+  $('#dots').innerHTML = s.photos.length>1 ? s.photos.map((p,i)=>`<button class="${i?'':'on'}" data-i="${i}" aria-label="${i+1}번째 사진"><img src="${p.src}" alt=""></button>`).join('') : '';
+  clearTimeout(SS.timer); SS.anims.forEach(a=>{ try{ a.cancel(); }catch(_){} }); SS.anims = []; SS.cur = 0; SS.to = 0; SS.busy = false;
+}
+/* 감정 분석: 칩이나 막대를 누르면 그 감정만 진하게 + 큰 숫자가 그 감정 비율로 바뀜. 다시 누르면 기본(감정 개수) */
+let eaSel = -1;
+function eaRender(sel, fresh){
+  const R = REPORT[st.story], E = R.emo;
+  if(fresh){
+    $('#eaPill').textContent = E[0][0]+' 중심';
+    $('#eaBar').innerHTML = E.map((e,i)=>`<i data-i="${i}" style="flex:${e[1]} 1 0;background:${e[2]}"></i>`).join('');
+    $('#eaLg').innerHTML = E.map((e,i)=>`<button data-i="${i}"><i style="background:${e[2]}"></i>${e[0]}</button>`).join('');
+  }
+  const prev = eaSel; eaSel = sel;
+  $('#eaBar').classList.toggle('sel', sel>=0);
+  $$('#eaBar i').forEach((el,i)=>el.classList.toggle('on', i===sel));
+  $$('#eaLg button').forEach((el,i)=>el.classList.toggle('on', i===sel));
+  const v = sel<0 ? E.length+'가지' : E[sel][1]+'%', l = sel<0 ? '이 기억에 담긴 감정' : E[sel][0];
+  const vb = $('#eaVal'); vb.textContent = v; $('#eaLbl').textContent = l;
+  if(!fresh && prev!==sel && vb.animate) vb.animate([{filter:'blur(6px)',opacity:.2,transform:'translateY(8px)'},{filter:'blur(0)',opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.7,.2,1)'});
+}
+$('#rEA').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if(!t) return; const i = +t.dataset.i; eaRender(eaSel===i ? -1 : i); });
+$('#dRep').addEventListener('scroll', () => { const r = $('#dRep'); r.classList.toggle('end', r.scrollTop + r.clientHeight >= r.scrollHeight - 4); });
+
+/* 이야기 이해 사진: motion-core Slideshow와 같은 모션
+   다음 장 = 오른쪽에서 밀려 들어오고(100%→0), 그 안의 사진은 반대로 -75%→0 → 사진이 제자리에서 열리듯 드러남
+   지금 장 = 왼쪽으로 밀려 나가고(0→-100%), 그 안의 사진은 0→+75% → 거의 제자리에 머문 채 덮임
+   1.5초, cubic-bezier(.625,.05,0,1) */
+const SS = { cur:0, to:0, busy:false, anims:[], timer:0, dur:1500, ease:'cubic-bezier(.625,.05,0,1)' };
+function ssEnd(){ // 진행 중인 넘김을 끝 상태로 확정
+  if(!SS.busy) return;
+  clearTimeout(SS.timer); SS.anims.forEach(a=>{ try{ a.cancel(); }catch(_){} }); SS.anims = [];
+  const slides = track.children;
+  [...slides].forEach((el,k)=>{ el.classList.toggle('cur', k===SS.to); el.classList.remove('up'); });
+  SS.cur = SS.to; SS.busy = false;
+}
+function ssGo(t){
+  const slides = track.children, n = slides.length;
+  if(SS.busy) ssEnd();                       // 넘기는 중에 또 누르면: 지금 넘김을 바로 끝내고 새로 넘김
+  if(t===SS.cur || t<0 || t>=n) return;
+  SS.busy = true; SS.to = t;
+  const dir = t > SS.cur ? 1 : -1, cs = slides[SS.cur], ci = cs.querySelector('.inner'), us = slides[t], ui = us.querySelector('.inner');
+  $$('#dots button').forEach((b,k)=>b.classList.toggle('on', k===t));
+  us.classList.add('up');
+  const o = {duration:SS.dur, easing:SS.ease, fill:'both'};
+  const x = v => [{transform:`translateX(${v[0]}%)`},{transform:`translateX(${v[1]}%)`}];
+  try{ SS.anims = [cs.animate(x([0,-dir*100]), o), ci.animate(x([0,dir*75]), o), us.animate(x([dir*100,0]), o), ui.animate(x([-dir*75,0]), o)]; }
+  catch(_){ SS.anims = []; }
+  SS.timer = setTimeout(ssEnd, SS.anims.length ? SS.dur+30 : 0);   // 애니메이션 완료 이벤트에 기대지 않고 시간으로 확정
+}
+// 썸네일 = 그 사진으로 슬라이드 이동. 클릭 이벤트가 막히는 환경 대비로 손을 뗄 때(pointerup) 바로 넘기고, 뒤따르는 click은 무시
+let ssTapAt = 0;
+const ssThumb = e => { const b = e.target.closest && e.target.closest('#dots button'); if(!b) return; e.stopPropagation();
+  if(e.type==='click' && performance.now()-ssTapAt < 500) return;
+  if(e.type==='pointerup') ssTapAt = performance.now();
+  ssGo(+b.dataset.i); };
+$('#dots').addEventListener('pointerup', ssThumb);
+$('#dots').addEventListener('click', ssThumb);
+// 누를 때 버튼에 포커스가 가면 브라우저가 상자를 스크롤해서 썸네일 줄이 밀림 → 포커스 막기
+$('#dots').addEventListener('pointerdown', e => { e.preventDefault(); $('#dots').classList.add('tdown'); });
+$('#dots').addEventListener('mousedown', e => e.preventDefault());
+addEventListener('pointerup', () => $('#dots').classList.remove('tdown'));
+{ // 좌우로 밀기 / 왼쪽·오른쪽 절반 탭
+  let sx = null, sy = 0;
+  track.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  track.addEventListener('pointerup', e => { if(sx===null) return;
+    const dx = (e.clientX-sx)/scale, dy = (e.clientY-sy)/scale; sx = null;
+    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { ssGo(SS.cur + (dx<0 ? 1 : -1)); return; }
+    if(Math.abs(dx) < 10 && Math.abs(dy) < 10){ const r = track.getBoundingClientRect(), x = (e.clientX-r.left)/scale; ssGo(SS.cur + (x>390 ? 1 : -1)); }
+  });
+  track.addEventListener('pointercancel', () => { sx = null; });
+}
+
+/* 01-1 이야기 인트로 — 카드 확대(영상1) → 타이핑 → 생각하는 중(영상2) → 유리 패널 */
+const CARD_RECT = {x:428,y:227,w:510,h:680}, FULL_RECT = {x:41,y:39,w:1284,h:946};
+const inEase = bez(...INTRO_MOTION.ease);
+let flyAnim=0, typeTimer=0;
+function introData(){ const i=st.story, d=INTRO[i]||{}; return { photo:d.photo||STORIES[i].photo, pos:d.pos||'50% 50%', line:d.line||STORIES[i].quote.replace(/[“”]/g,'') }; }
+function fly(from,to,dur,srcA,srcB,posB,scrimFrom,done,posA='50% 50%'){
+  cancelAnimationFrame(flyAnim); $('#fly')&&$('#fly').remove();
+  const f=document.createElement('div'); f.id='fly';
+  f.innerHTML=`<img class="a" src="${srcA}" alt="" style="object-position:${posA}"><img class="b" src="${srcB}" alt="" style="object-position:${posB}"><div class="scrim"></div>`;
+  stage.appendChild(f); const a=f.querySelector('.a'), b=f.querySelector('.b'), sc=f.querySelector('.scrim');
+  const t0=performance.now();
+  const step=now=>{ const t=clamp((now-t0)/dur,0,1), e=inEase(t);
+    f.style.left=lerp(from.x,to.x,e)+'px'; f.style.top=lerp(from.y,to.y,e)+'px'; f.style.width=lerp(from.w,to.w,e)+'px'; f.style.height=lerp(from.h,to.h,e)+'px';
+    const cx=clamp((e-.3)/.4,0,1); b.style.opacity=cx; a.style.opacity=1-cx*.999;           // 중간에 사진이 바뀜
+    sc.style.opacity=scrimFrom ? 1-clamp(e/.35,0,1) : clamp((e-.65)/.35,0,1);
+    if(t<1) flyAnim=requestAnimationFrame(step); else done&&done(f); };
+  flyAnim=requestAnimationFrame(step);
+}
+function resetIntro(){
+  clearTimeout(typeTimer); const sI=$('#s-intro'); sI.classList.remove('ready','thinking','ended','fx'); FX.on=false;
+  $('#inBub').className=''; $('#inPill').className=''; $('#inPill').style.cssText=''; $('#chat').className=''; $('#chatList').innerHTML=''; $('#inSlides').innerHTML=''; stopSlides(); chatData=null; slideI=-1;
+}
+function openIntro(){
+  const d=introData(); resetIntro();
+  $('#inImg').src=d.photo; $('#inImg').style.objectPosition=d.pos; $('#inCard').classList.add('hide');
+  const card=$$('.cc')[st.story]; card.style.visibility='hidden';
+  go('intro');
+  fly(CARD_RECT, FULL_RECT, INTRO_MOTION.expand, STORIES[st.story].photo, d.photo, d.pos, true, f=>{
+    $('#inCard').classList.remove('hide'); f.remove(); card.style.visibility='';
+    $('#s-intro').classList.add('ready'); fxStart(); later(()=>startTyping(d.line), 220);
+  });
+}
+function startTyping(line){
+  const bub=$('#inBub'), t=bub.querySelector('.t'); bub.querySelector('.ghost').textContent=line; t.textContent='';
+  bub.classList.add('show'); let k=0;
+  const tick=()=>{ k++; t.textContent=line.slice(0,k); if(k<line.length) typeTimer=setTimeout(tick, INTRO_MOTION.typeMs*(/[,!. ]/.test(line[k-1])?2.2:1)); else later(()=>{ bub.classList.add('typed'); later(()=>{ if(!bub.classList.contains('morph')) bub.classList.add('nudge'); }, 2000); },160); };  // 다 쓴 뒤 2초간 안 누르면 → 버튼이 빛남
+  typeTimer=setTimeout(tick, 380);
+}
+$('#inGo').addEventListener('click', e=>{
+  e.stopPropagation(); const bub=$('#inBub'), go_=$('#inGo'), pill=$('#inPill'); if(bub.classList.contains('morph')) return;
+  bub.classList.remove('nudge');
+  const sr=stage.getBoundingClientRect(), r=go_.getBoundingClientRect();
+  const x0=(r.left-sr.left)/scale, y0=(r.top-sr.top)/scale, W=340;
+  // 1) 버튼 자리에 똑같은 알약을 겹쳐 놓고
+  pill.className='on'; Object.assign(pill.style,{left:x0+'px',top:y0+'px',width:'72px',transition:'none',opacity:1,transform:'none'});
+  const fv=pill.querySelector('video'); try{ fv.currentTime=0; const pp=fv.play(); pp&&pp.catch&&pp.catch(()=>{}); }catch(_){}
+  bub.classList.add('morph'); $('#s-intro').classList.add('thinking');
+  // 2) 다음 프레임에 가운데로 옮기며 옆으로 늘림 — 문장이 먼저 빠지고 0.08초 뒤 늘어남
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    pill.style.transition='left .52s cubic-bezier(.3,0,.12,1) .08s,width .52s cubic-bezier(.3,0,.12,1) .08s,top .52s cubic-bezier(.3,0,.12,1) .08s';
+    pill.classList.add('grow'); pill.style.left=(683-W/2)+'px'; pill.style.width=W+'px'; pill.style.top=(512-36)+'px';
+  }));
+  later(startChat, 600+INTRO_MOTION.thinkMs);
+});
+/* ---- 대화: 알약이 위로 떠오르며 사라지고, 패널이 나타나 말풍선이 하나씩 올라옴 ---- */
+const M_LOGO = '<svg viewBox="0 0 834 834" fill="none"><circle cx="417" cy="417" r="417" fill="#35250D"/><g fill="#FFFDD6"><path d="M167 480.835C167 480.565 167.182 480.324 167.445 480.251C169.758 479.624 170.699 479.077 170.641 472L170.546 352.634C170.546 351.577 171.874 351.117 172.53 351.941L224.782 417.873C225.074 418.238 225.636 418.238 225.928 417.873L277.946 352.094C278.603 351.263 279.931 351.73 279.931 352.788L279.843 471.774C280.011 479.084 280.799 479.631 283.258 480.259C283.527 480.324 283.717 480.565 283.717 480.842C283.717 481.185 283.447 481.455 283.112 481.455H251.755C251.419 481.455 251.149 481.185 251.149 480.85V480.82C251.149 480.558 251.324 480.332 251.572 480.244C255.023 479.026 255.023 475.341 255.023 471.949L255.198 413.853L254.848 413.678L226.526 451.98C225.942 452.761 224.775 452.754 224.191 451.98L196.044 414.911L195.694 415.086L195.869 470.191C195.869 478.865 196.657 479.617 199.291 480.266C199.561 480.332 199.743 480.58 199.743 480.85C199.743 481.185 199.473 481.455 199.138 481.455H167.606C167.27 481.455 167 481.185 167 480.85V480.835Z"/><path d="M432.71 458.356C442.581 458.356 443.209 457.087 443.997 454.387C444.07 454.132 444.31 453.95 444.58 453.95H444.602C444.938 453.95 445.208 454.22 445.208 454.555V480.28C445.208 480.616 444.938 480.886 444.602 480.886H385.784C385.448 480.886 385.178 480.616 385.178 480.28C385.178 480.003 385.354 479.762 385.616 479.689C388.068 479.018 388.695 478.113 388.695 469.621V365.051C388.695 356.377 388.06 355.625 385.448 354.976C385.179 354.91 384.996 354.662 384.996 354.392C384.996 354.057 385.266 353.787 385.602 353.787H415.901C416.236 353.787 416.506 354.057 416.506 354.392C416.506 354.669 416.324 354.91 416.061 354.983C413.595 355.632 412.807 356.398 412.807 365.059V457.758C412.807 458.094 413.077 458.364 413.413 458.364H432.703L432.71 458.356Z"/><path d="M502.078 458.356C511.949 458.356 512.577 457.087 513.365 454.387C513.438 454.132 513.679 453.95 513.949 453.95H513.97C514.306 453.95 514.576 454.22 514.576 454.555V480.28C514.576 480.616 514.306 480.886 513.97 480.886H455.152C454.817 480.886 454.547 480.616 454.547 480.28C454.547 480.003 454.722 479.762 454.984 479.689C457.436 479.018 458.063 478.113 458.063 469.621V365.051C458.063 356.377 457.428 355.625 454.817 354.976C454.547 354.91 454.364 354.662 454.364 354.392C454.364 354.057 454.634 353.787 454.97 353.787H485.269C485.605 353.787 485.875 354.057 485.875 354.392C485.875 354.669 485.692 354.91 485.429 354.983C482.964 355.632 482.176 356.398 482.176 365.059V457.758C482.176 458.094 482.446 458.364 482.781 458.364H502.071L502.078 458.356Z"/><path d="M523.732 480.462C523.732 480.192 523.914 479.944 524.177 479.879C526.796 479.208 527.424 478.317 527.424 469.803V365.051C527.424 356.377 526.789 355.625 524.177 354.976C523.907 354.91 523.725 354.662 523.725 354.392C523.725 354.057 523.995 353.787 524.33 353.787H555.687C556.023 353.787 556.293 354.057 556.293 354.392V354.407C556.293 354.677 556.118 354.917 555.855 354.99C553.55 355.64 552.769 356.428 552.769 365.059V469.803C552.769 478.274 553.55 479.2 555.862 479.871C556.118 479.944 556.293 480.185 556.293 480.448V480.462C556.293 480.798 556.023 481.068 555.687 481.068H524.33C523.995 481.068 523.725 480.798 523.725 480.462H523.732Z"/><path d="M675.833 389.215C675.833 389.872 675.038 390.193 674.578 389.718C667.217 381.97 653.91 374.915 637.633 374.915C611.222 374.915 595.383 394.453 595.383 416.815C595.383 439.176 611.58 458.189 637.808 458.189C655.194 458.189 670.245 448.843 677.686 438.943C678.11 438.381 679 438.665 679 439.373V467.148C679 468.425 678.401 469.629 677.395 470.416C665.816 479.463 650.955 482.841 634.809 482.841C598.367 482.841 567.732 455.205 567.732 416.822C567.732 378.439 598.024 350.971 635.524 350.971C649.62 350.971 663.387 354.414 674.615 360.82C675.381 361.258 675.841 362.075 675.841 362.958V389.222L675.833 389.215Z"/><path d="M375.6 454.665C375.323 454.665 375.082 454.847 375.017 455.117C374.36 457.744 373.616 458.539 364.941 458.539H325.056C324.72 458.539 324.45 458.269 324.45 457.933V422.987C324.45 422.651 324.72 422.381 325.056 422.381H353.677C362.329 422.381 363.095 423.169 363.752 425.635C363.825 425.898 364.066 426.08 364.336 426.08C364.671 426.08 364.941 425.81 364.941 425.474V397.284C364.941 396.948 364.671 396.678 364.336 396.678C364.059 396.678 363.818 396.861 363.752 397.131C363.095 399.757 362.351 400.552 353.677 400.552H325.056C324.72 400.552 324.45 400.282 324.45 399.947V376.754C324.45 376.418 324.72 376.148 325.056 376.148H357.726C366.379 376.148 367.145 376.936 367.794 379.402C367.867 379.665 368.108 379.847 368.378 379.847H368.385C368.72 379.847 368.99 379.577 368.99 379.241V354.392C368.99 354.057 368.72 353.787 368.385 353.787H296.361C296.026 353.787 295.756 354.057 295.756 354.392C295.756 354.669 295.938 354.91 296.208 354.976C298.82 355.632 299.455 356.377 299.455 365.051V469.621C299.455 478.135 298.82 479.025 296.208 479.696C295.946 479.762 295.763 480.01 295.763 480.28C295.763 480.616 296.033 480.886 296.369 480.886H375.615C375.951 480.886 376.22 480.616 376.22 480.28V455.256C376.22 454.92 375.951 454.65 375.615 454.65L375.6 454.665Z"/></g></svg>';
+let chatI=0, chatData=null, slideI=-1;
+/* 배경: 퍼소나의 그날 사진이 옆으로 슥슥 넘어감 (대화 내내 반복) */
+const DAY_PHOTOS = [
+  [1,2,3,4,5].map(n=>`assets/day-1-${n}.jpg`),
+  ['assets/mt-1.jpg','assets/mt-2.jpg','assets/mt-3.jpg','assets/mt-4.jpg','assets/day-2-1.jpg','assets/day-2-2.jpg'],
+  [1,2,3,4,5].map(n=>`assets/day-3-${n}.jpg`),
+  [1,2,3,4,5].map(n=>`assets/day-4-${n}.jpg`)
+];
+const SLIDE_EVERY = 1100;   // 사진 한 장 머무는 시간(ms)
+let slideTimer=0;
+function startSlides(){
+  if(slideTimer) return;
+  const first=introData().photo, list=[first, ...DAY_PHOTOS[st.story].filter(p=>p!==first)];
+  const box=$('#inSlides'); box.innerHTML=list.map(src=>`<img src="${src}" alt="">`).join('');
+  const imgs=$$('#inSlides img'); imgs[0].style.objectPosition=introData().pos; imgs[0].classList.add('now','on'); slideI=0;
+  // 블러가 한 번에 풀리지 않게: 지금 배경과 같은 흐림에서 시작해 2.4초 동안 천천히 선명해짐
+  const b0=FX.on?(FX.blurNow||0):0;
+  box.style.transition='none'; box.style.filter=`blur(${b0}px)`; box.classList.add('pre'); box.offsetHeight;
+  box.style.transition='filter 2.4s cubic-bezier(.45,0,.25,1)'; box.style.filter='blur(0px)'; box.classList.remove('pre');
+  const step=()=>{
+    if(cur!=='intro'){ stopSlides(); return; }
+    const a=imgs[slideI], nx=(slideI+1)%imgs.length, b=imgs[nx];
+    b.className='now'; b.style.zIndex=2; a.style.zIndex=1; b.offsetHeight; b.className='on';
+    a.className='out';
+    setTimeout(()=>{ if(a.className==="out"){ a.className="now"; a.style.zIndex=0; } }, 650);
+    slideI=nx;
+  };
+  slideTimer=setTimeout(()=>{ step(); slideTimer=setInterval(step, SLIDE_EVERY); }, 2200); // 첫 장은 선명해지는 동안 조금 더 머묾
+}
+function stopSlides(){ clearInterval(slideTimer); clearTimeout(slideTimer); slideTimer=0; const b=$('#inSlides'); if(b){ b.style.filter=''; b.style.transition=''; } }
+function showSlide(){}   // (예전 방식: 대화 진행에 맞춘 3장 교체 — 이제 startSlides가 대신함)
+/* ---- 사진에 맞춰 일렁이는 블러 배경 ----
+   사진을 그대로 두고(살짝만 흐림) 사진 속 요소에 맞는 움직임만 얹음.
+   좌표 u·v는 원본 사진 기준 비율(0~1). 세기·흐림·그레인은 화면 왼쪽 아래 ≈ 버튼(또는 F 키)으로 조절 */
+const FX_DEFAULT = { k:1, blur:5, grain:.2 };
+const FX_RAMP = 3.2; // 선명한 사진 → 블러·일렁임이 서서히 차오르는 시간(초)   // k: 일렁임 배율(1 = 100%), blur: 화면 px, grain: 0~1
+const FX_CFG = (()=>{ try{ return Object.assign({}, FX_DEFAULT, JSON.parse(localStorage.getItem('mellicFx')||'{}')); }catch(_){ return Object.assign({}, FX_DEFAULT); } })();
+const sstep=(a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+const FX_PROFILES = [
+  { // Story 01 — 눈 오는 밤 골목: 공기만 아주 느리게 흔들리고, 가로등이 깜빡이고, 눈이 내림
+    row:(v,t)=>[Math.sin(v*4+t*.35)*1.6+Math.sin(v*11-t*.5)*.6, 0],
+    glows:[{u:.2,v:.19,r:.09,c:'255,214,150',a:.45,f:2.3,flick:true}],
+    parts:{type:'snow',n:140}
+  },
+  { // Story 02 — 노을 바다: 하늘은 구름이 천천히 흐르고, 바다는 앞쪽으로 갈수록 크게 출렁이며 다가옴. 해가 숨 쉬듯 빛나고 물빛이 반짝임
+    hz:.624,
+    row:(v,t,P)=>{
+      const s=Math.max(0,(P.hz-v)/P.hz);
+      const sky=[Math.sin(t*.22+v*3)*5*(.4+s)+Math.sin(v*14+t*.5)*1, Math.sin(t*.3+v*5)*1.2];
+      const d=Math.max(0,(v-P.hz)/(1-P.hz)), amp=.5+d*6.5, ph=Math.log(d+.04)*10;
+      const sea=[Math.sin(ph-t*1.5)*amp+Math.sin(ph*1.9+t*1.1)*amp*.35, Math.sin(ph*1.2-t*1.5)*amp*.45];
+      const w=sstep(P.hz-.006,P.hz+.025,v); return [sky[0]*(1-w)+sea[0]*w, sky[1]*(1-w)+sea[1]*w];
+    },
+    glows:[{u:.298,v:.623,r:.13,c:'255,168,80',a:.38,f:.8}],
+    parts:{type:'glitter',n:46,u:.298,v0:.632,v1:.82,spread:.05}
+  },
+  { // Story 03 — 트렁크 속 꽃: 꽃과 가랜드가 바람에 살랑임, 차체는 거의 그대로
+    row:(v,t)=>{ const fl=sstep(.3,.45,v)*(1-sstep(.85,.95,v)), bn=sstep(.12,.2,v)*(1-sstep(.32,.4,v));
+      return [Math.sin(t*.9+v*7)*2.6*fl+Math.sin(t*1.8+v*19)*.8*fl+Math.sin(t*.7)*1.6*bn, Math.sin(t*1.1+v*9)*1*bn]; },
+    glows:[{u:.5,v:.55,r:.22,c:'255,250,235',a:.18,f:.5}],
+    parts:{type:'motes',n:26}
+  },
+  { // Story 04 — 사진관 마지막 날: 거의 정지된 고요함. 형광등이 미세하게 떨리고, 햇빛 속 먼지가 떠다님
+    row:(v,t)=>[Math.sin(v*3+t*.25)*.9, 0],
+    glows:[{u:.8,v:.03,r:.12,c:'245,255,235',a:.25,f:7,flick:true},{u:.78,v:.45,r:.1,c:'255,190,120',a:.22,f:.45}],
+    parts:{type:'motes',n:36}
+  }
+];
+const FX = { on:false, raf:0, t0:0, base:null, tmp:null, map:null, P:null, parts:[], M:44 };
+(function makeGrain(){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), im=x.createImageData(128,128);
+  for(let i=0;i<im.data.length;i+=4){ const v=Math.random()*255; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; }
+  x.putImageData(im,0,0); $('#inGrain').style.backgroundImage=`url(${c.toDataURL()})`; })();
+function fxApply(){ // 흐림·그레인 값 반영 (CSS)
+  $('#s-intro').style.setProperty('--grain', FX_CFG.grain);
+  $('#fxK').value=Math.round(FX_CFG.k*100); $('#fxKv').textContent=Math.round(FX_CFG.k*100)+'%';
+  $('#fxB').value=FX_CFG.blur; $('#fxBv').textContent=FX_CFG.blur+'px';
+  $('#fxG').value=Math.round(FX_CFG.grain*100); $('#fxGv').textContent=Math.round(FX_CFG.grain*100)+'%';
+  try{ localStorage.setItem('mellicFx', JSON.stringify(FX_CFG)); }catch(_){}
+}
+function fxStart(){
+  const img=$('#inImg'), cv=$('#inFx'), W=cv.width, H=cv.height, M=FX.M;
+  const go=()=>{
+    const iw=img.naturalWidth, ih=img.naturalHeight, r=Math.max(W/iw,H/ih), dw=iw*r, dh=ih*r;
+    const pos=(img.style.objectPosition||'50% 50%').split(' ').map(x=>parseFloat(x)/100);
+    const ox=(W-dw)*pos[0], oy=(H-dh)*pos[1];
+    // 여백(M)을 둔 바탕: 사진을 밀어도 가장자리가 비지 않게 가장자리를 늘려 채움
+    const base=document.createElement('canvas'); base.width=W+2*M; base.height=H+2*M; const bx=base.getContext('2d');
+    bx.drawImage(img, M+ox-M*1.2, M+oy-M*1.2, dw+M*2.4, dh+M*2.4); bx.drawImage(img, M+ox, M+oy, dw, dh);
+    FX.base=base; FX.tmp=null; FX.map={ox,oy,dw,dh};
+    FX.P=FX_PROFILES[st.story]||FX_PROFILES[3]; FX.parts=fxMakeParts(FX.P.parts, W, H);
+    fxApply(); FX.on=true; FX.t0=performance.now(); $('#s-intro').classList.add('fx'); cancelAnimationFrame(FX.raf); FX.raf=requestAnimationFrame(fxTick);
+  };
+  if(img.complete && img.naturalWidth) go(); else img.onload=go;
+}
+function fxMakeParts(c,W,H){
+  if(!c) return []; const m=FX.map, R=Math.random, a=[];
+  for(let i=0;i<c.n;i++){
+    if(c.type==='snow') a.push({x:R()*W, y:R()*H, r:.6+R()*R()*2.6, vy:10+R()*22, ph:R()*6.3, sw:.4+R()*.8});
+    else if(c.type==='glitter'){ const v=c.v0+Math.pow(R(),1.6)*(c.v1-c.v0), sp=c.spread*(.4+(v-c.v0)/(c.v1-c.v0)*1.6);
+      a.push({x:m.ox+(c.u+(R()-.5)*2*sp)*m.dw, y:m.oy+v*m.dh, w:2+R()*7, ph:R()*6.3, f:2+R()*4}); }
+    else a.push({x:R()*W, y:R()*H, r:.5+R()*1.2, vx:(R()-.5)*3, vy:-1-R()*3, ph:R()*6.3});
+  }
+  return a;
+}
+function fxTick(now){
+  if(!FX.on || cur!=='intro'){ FX.on=false; return; }
+  const t=(now-FX.t0)/1000, cv=$('#inFx'), W=cv.width, H=cv.height, M=FX.M, base=FX.base, cx=cv.getContext('2d'), P=FX.P, m=FX.map, S=2;
+  // 처음엔 원본과 같은 선명한 사진에서 시작해 FX_RAMP초 동안 블러·일렁임이 천천히 차오름
+  const e=Math.min(1,t/FX_RAMP), ramp=e*e*(3-2*e), k=FX_CFG.k*ramp;
+  FX.blurNow=+(FX_CFG.blur*ramp).toFixed(2);
+  cv.style.filter=`blur(${FX.blurNow}px) saturate(${(1+.15*ramp).toFixed(3)})`;
+  // 1) 사진 속 위치(v)에 따라 줄마다 다르게 밀기
+  for(let y=0;y<H;y+=S){ const v=(y-m.oy)/m.dh, d=P.row(v,t,P), dx=d[0]*k, dy=d[1]*k;
+    cx.drawImage(base, M-dx, M+y+dy, W, S, 0, y, W, S); }
+  // 2) 빛 (해·가로등·형광등)
+  cx.globalCompositeOperation='screen';
+  (P.glows||[]).forEach(g=>{ const x=m.ox+g.u*m.dw, y=m.oy+g.v*m.dh, br=g.r*m.dw;
+    const pul=g.flick ? .85+.15*Math.sin(t*g.f)*Math.sin(t*g.f*2.7+1) : 1+.12*Math.sin(t*g.f);
+    const al=g.a*Math.min(1,.35+.65*k)*(g.flick?pul:1), rr=br*(g.flick?1:pul);
+    const gr=cx.createRadialGradient(x,y,0,x,y,rr); gr.addColorStop(0,`rgba(${g.c},${al})`); gr.addColorStop(1,`rgba(${g.c},0)`);
+    cx.fillStyle=gr; cx.fillRect(x-rr,y-rr,rr*2,rr*2); });
+  // 3) 입자 (눈·물빛 반짝임·먼지)
+  const c=P.parts, pa=Math.min(1,k);
+  if(c && pa>0){
+    if(c.type==='snow'){ cx.globalCompositeOperation='source-over';
+      FX.parts.forEach(p=>{ const fy=(p.y+t*p.vy*(.4+.6*k))%(H+10)-5, fx=p.x+Math.sin(t*p.sw+p.ph)*6*k;
+        cx.fillStyle=`rgba(255,255,255,${.75*pa})`; cx.beginPath(); cx.arc(fx,fy,p.r,0,6.283); cx.fill(); }); }
+    else if(c.type==='glitter'){
+      FX.parts.forEach(p=>{ const a=Math.pow(Math.max(0,Math.sin(t*p.f+p.ph)),6)*.9*pa; if(a<.02) return;
+        cx.fillStyle=`rgba(255,226,170,${a})`; cx.fillRect(p.x-p.w/2+Math.sin(t*1.5+p.ph)*2*k, p.y, p.w, 1.4); }); }
+    else { cx.globalCompositeOperation='screen';
+      FX.parts.forEach(p=>{ const fx=((p.x+t*p.vx*k)%W+W)%W, fy=((p.y+t*p.vy*k)%H+H)%H, a=(.25+.25*Math.sin(t*.8+p.ph))*pa;
+        cx.fillStyle=`rgba(255,246,220,${a})`; cx.beginPath(); cx.arc(fx,fy,p.r,0,6.283); cx.fill(); }); }
+  }
+  cx.globalCompositeOperation='source-over';
+  FX.raf=requestAnimationFrame(fxTick);
+}
+function fxStop(){ $('#fxPanel').classList.remove('on'); $('#s-intro').classList.remove('fx'); setTimeout(()=>{ if(!$('#s-intro').classList.contains('fx')){ FX.on=false; cancelAnimationFrame(FX.raf); } }, 1500); }
+// 조절 패널
+$('#fxTg').addEventListener('click', e=>{ e.stopPropagation(); $('#fxPanel').classList.toggle('on'); });
+$('#fxPanel').addEventListener('click', e=>e.stopPropagation());
+$('#fxPanel').addEventListener('pointerdown', e=>e.stopPropagation());
+$('#fxK').addEventListener('input', e=>{ FX_CFG.k=e.target.value/100; fxApply(); });
+$('#fxB').addEventListener('input', e=>{ FX_CFG.blur=+e.target.value; fxApply(); });
+$('#fxG').addEventListener('input', e=>{ FX_CFG.grain=e.target.value/100; fxApply(); });
+$('#fxReset').addEventListener('click', ()=>{ Object.assign(FX_CFG, FX_DEFAULT); fxApply(); });
+$('#fxOff').addEventListener('click', ()=>{ FX_CFG.k=0; FX_CFG.blur=0; FX_CFG.grain=0; fxApply(); });
+document.addEventListener('keydown', e=>{ if((e.key==='f'||e.key==='F') && cur==='intro') $('#fxPanel').classList.toggle('on'); });
+function startChat(){
+  // 알약: 위로 40px 떠오르며 흐려져 사라짐 (0.6초). 사라진 뒤에 패널이 나타나 겹치는 장면이 없게 함
+  const pill=$('#inPill');
+  pill.style.transition='opacity .5s cubic-bezier(.3,0,.2,1),transform .6s cubic-bezier(.2,.7,.2,1),filter .5s linear';
+  pill.style.opacity='0'; pill.style.transform='translateY(-40px)'; pill.style.filter='blur(3px)';
+  chatData=CHATS[st.story]; chatI=0; startSlides(); fxStop();
+  later(()=>{ pill.className=''; showSlide(0); $('#chat').classList.add('show'); }, CHAT_MOTION.panelDelay);
+  later(nextMsg, CHAT_MOTION.panelDelay+CHAT_MOTION.firstDelay);
+}
+// FLIP: 말풍선이 생기거나 커질 때 기존 말풍선이 위로 밀려 올라가는 움직임
+function flip(mutate){
+  const items=$$('#chatList .msg'), before=new Map(items.map(el=>[el,el.getBoundingClientRect().top]));
+  mutate();
+  items.forEach(el=>{ const d=(before.get(el)-el.getBoundingClientRect().top)/scale; if(!d) return;
+    el.style.transition='none'; el.style.transform=`translateY(${d}px)`; el.offsetHeight;
+    el.style.transition=`transform ${CHAT_MOTION.push}ms ${CHAT_MOTION.pushEase},opacity .45s linear,filter .45s linear`; el.style.transform=''; });
+  later(fadeTop, 30);
+}
+function fadeTop(){ const top=$('#chat').getBoundingClientRect().top;
+  $$('#chatList .msg').forEach(el=>{ const y=(el.getBoundingClientRect().top-top)/scale; el.classList.toggle('faded', y<CHAT_MOTION.fadeTop && y>-40); el.classList.toggle('gone2', y<=-40); }); }
+/* 말풍선 마크업: ai = 멜릭 프로필(왼쪽), me = 퍼소나 프로필(오른쪽). 같은 사람이 이어 말하면 마지막 말풍선에만 프로필 */
+function msgHTML(who,text,first){
+  return who==='ai' ? `<div class="av">${M_LOGO}</div><div class="bb">${text}</div>`
+    : `<div class="mcol">${first?`<span class="name">${STORIES[st.story].call}</span>`:''}<div class="bb">${text}</div></div><div class="av">${personaAv(st.story)}</div>`;
+}
+function addMsg(who,text,typing){
+  const list=$('#chatList'), prev=list.lastElementChild, same=prev&&prev.dataset.who===who;
+  const el=document.createElement('div'); el.className=`msg ${who} pop`+(same?' same':''); el.dataset.who=who;
+  const first=who==='me'&&!list.querySelector('.msg.me');
+  el.innerHTML = msgHTML(who, typing?'<div class="tdots"><i></i><i></i><i></i></div>':text, first);
+  if(first) el.classList.add('named');
+  if(same) prev.querySelector('.av')&&prev.querySelector('.av').classList.add('ghost');
+  flip(()=>list.appendChild(el)); return el;
+}
+/* 타이핑 느낌: 최종 줄바꿈·크기를 먼저 잡아 두고(레이아웃 흔들림 없음) 글자를 한 자씩 채움 */
+const TYPE = { me:42, ai:26, space:30, punct:160 };
+function revealChars(box, perChar, delay, done){
+  const chars=Array.from(box.textContent), esc=c=>c==='<'?'&lt;':c==='&'?'&amp;':c;
+  box.innerHTML=chars.map(c=>`<span class="ch">${esc(c)}</span>`).join('');
+  const spans=[...box.children]; let k=0, t=0; const at=[];
+  chars.forEach(c=>{ at.push(t); t+=perChar+(c===' '?TYPE.space:0)+(/[.!?]/.test(c)?TYPE.punct:c===','?TYPE.punct*.6:0); });
+  const t0=performance.now()+delay;
+  const step=()=>{ const e=performance.now()-t0; while(k<spans.length && at[k]<=e) spans[k++].classList.add('on');
+    if(k<spans.length) later(step,16); else { box.dataset.typing=''; done&&done(); } };
+  box.dataset.typing='1'; later(step, delay);
+}
+function finishTyping(){ // 탭하면 치던 문장을 바로 완성
+  $$('#chatList .bb').forEach(bb=>{ Object.assign(bb.style,{overflow:'',width:'',height:'',transition:''}); const tx=bb.querySelector('.tx'); if(tx) tx.style.width='';
+    bb.querySelectorAll('.ch').forEach(c=>c.classList.add('on')); delete bb.dataset.typing; bb.querySelectorAll('[data-typing]').forEach(x=>delete x.dataset.typing); });
+  fadeTop();
+}
+function fillTyping(el,text,done){ // 점 세 개 → 문장: 말풍선이 최종 크기로 부드럽게 커진 뒤, 최종 줄바꿈 그대로 글자가 한 자씩 채워짐
+  const bb=el.querySelector('.bb'), r0=bb.getBoundingClientRect(), w0=r0.width/scale, h0=r0.height/scale;
+  bb.innerHTML=`<span class="tx">${text}</span>`;
+  const r1=bb.getBoundingClientRect(), cs=getComputedStyle(bb), w1=r1.width/scale, h1=r1.height/scale;
+  const tx=bb.firstChild; tx.style.display='block';
+  tx.style.width=(w1-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))+'px';
+  Object.assign(bb.style,{overflow:'hidden',width:w0+'px',height:h0+'px'}); bb.offsetHeight;
+  bb.style.transition='width .32s cubic-bezier(.3,0,.2,1),height .32s cubic-bezier(.3,0,.2,1)';
+  Object.assign(bb.style,{width:w1+'px',height:h1+'px'});
+  revealChars(tx, TYPE.ai, 220, done);
+  later(()=>{ Object.assign(bb.style,{overflow:'',width:'',height:'',transition:''}); tx.style.width=''; fadeTop(); }, 360);
+  later(fadeTop, 120);
+}
+function nextMsg(){
+  if(!chatData||cur!=='intro') return; const msgs=chatData.msgs; if(chatI>=msgs.length) return endChat();
+  const [who,text]=msgs[chatI], idx=chatI++;
+  const n=chatData.slides.length; showSlide(Math.min(n-1, Math.floor(idx/msgs.length*n)));
+  const gapAfter=()=>{ const nx=msgs[chatI]; return nx? (nx[0]===who?CHAT_MOTION.sameGap:CHAT_MOTION.turnGap) : 0; };
+  const after=()=>later(nextMsg, gapAfter()||CHAT_MOTION.endHold);
+  if(who==='ai'){ const el=addMsg('ai','',true); later(()=>fillTyping(el,text,after), CHAT_MOTION.typingMs); }
+  else { const el=addMsg('me',text); revealChars(el.querySelector('.bb'), TYPE.me, 120, after); }
+}
+/* 모바일 전환: 예전에는 글자 크기·말풍선 폭이 0.75초 동안 매 프레임 바뀌어 줄바꿈이 중간중간 튀고(높이가 갑자기 변함)
+   그때마다 아래에 붙은 말풍선 전체가 덜컹였음 → 최종 배치를 먼저 계산하고, 말풍선은 이동+크기 FLIP으로만 옮김 (글자는 잠깐 숨겼다 새 배치에서 나타남) */
+function toMobile(){
+  const chat=$('#chat'), msgs=$$('#chatList .msg'), D=CHAT_MOTION.toMobile, E='cubic-bezier(.65,0,.25,1)';
+  const box=el=>{ const r=el.getBoundingClientRect(); return {l:r.left/scale,r:r.right/scale,b:r.bottom/scale,w:r.width/scale,h:r.height/scale}; };
+  msgs.forEach(m=>{ m.getAnimations().forEach(a=>a.cancel()); m.style.transition='none'; m.style.transform=''; });
+  const c0=box(chat), before=msgs.map(m=>({m:box(m), b:box(m.querySelector('.bb'))}));
+  chat.classList.add('morph'); chat.style.transition='none'; chat.classList.add('mobile'); chat.offsetHeight;
+  const c1=box(chat), after=msgs.map(m=>({m:box(m), b:box(m.querySelector('.bb'))}));
+  Object.assign(chat.style,{left:(c0.l-c1.l+parseFloat(getComputedStyle(chat).left))+'px',width:c0.w+'px',borderRadius:'24px'}); chat.offsetHeight;
+  chat.style.transition=''; chat.style.left=''; chat.style.width=''; chat.style.borderRadius='';
+  msgs.forEach((m,i)=>{ const A=before[i], B=after[i], me=m.classList.contains('me');
+    const dx = me ? (A.m.r-c0.l)-(B.m.r-c1.l) : (A.m.l-c0.l)-(B.m.l-c1.l), dy=A.m.b-B.m.b;
+    m.style.transition=''; m.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:D,easing:E});
+    m.querySelector('.bb').animate([{transform:`scale(${A.b.w/B.b.w},${A.b.h/B.b.h})`},{transform:'none'}],{duration:D,easing:E}); });
+  later(()=>chat.classList.remove('morph'), D*.55);
+}
+function endChat(){
+  $('#s-intro').classList.add('ended');
+  showSlide(chatData.slides.length-1);
+  $('#chatCtaT').textContent=`${STORIES[st.story].call}님의 이야기 보기`;
+  toMobile();
+  // 모바일로 줄어드는 동안 매 프레임 위 흐림 갱신
+  const t0=performance.now(); const tick=()=>{ fadeTop(); if(performance.now()-t0<CHAT_MOTION.toMobile+100 && cur==='intro') requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  later(()=>flip(()=>$('#chat').classList.add('withcta')), CHAT_MOTION.toMobile+CHAT_MOTION.ctaDelay-400);
+}
+$('#chatCta').addEventListener('click', e=>{ e.stopPropagation(); go('detail'); });
+$('#inSkip').addEventListener('click', e=>{
+  e.stopPropagation(); if(cur!=='intro' || $('#s-intro').classList.contains('ended')) return;
+  st.timers.forEach(clearTimeout); st.timers=[]; clearTimeout(typeTimer);
+  $('#inBub').className=''; $('#inPill').className=''; $('#inPill').style.cssText='';
+  $('#s-intro').classList.add('thinking');
+  if(!chatData){ chatData=CHATS[st.story]; } startSlides(); fxStop();
+  // 남은 말풍선을 한 번에 채움 (등장 모션 없이)
+  const list=$('#chatList'); list.innerHTML=''; let prev=null, named=false;
+  chatData.msgs.forEach(([who,text])=>{
+    const el=document.createElement('div'), same=prev===who; el.className=`msg ${who}`+(same?' same':''); el.dataset.who=who;
+    const first = who==='me' && !named; if(first){ named=true; el.classList.add('named'); }
+    el.innerHTML = msgHTML(who,text,first);
+    if(same) list.lastElementChild.querySelector('.av').classList.add('ghost');
+    list.appendChild(el); prev=who; });
+  chatI=chatData.msgs.length;
+  $('#chat').classList.add('show'); fadeTop();
+  later(endChat, 450);
+});
+$('#chat').addEventListener('click', ()=>{ // 탭하면 다음 말로 바로 넘김
+  if(!chatData||$('#chat').classList.contains('mobile')) return; st.timers.forEach(clearTimeout); st.timers=[];
+  const typing=$('#chatList .tdots'); if(typing){ const el=typing.closest('.msg'); fillTyping(el, chatData.msgs[chatI-1][1]); finishTyping(); later(nextMsg,500); }
+  else if($('#chatList [data-typing="1"]')){ finishTyping(); later(nextMsg,450); } else nextMsg(); });
+$('#inBack').addEventListener('click', ()=>{
+  const d=introData(); clearTimeout(typeTimer); $('#inBub').classList.remove('show'); $('#inPill').className=''; $('#chat').className=''; $('#inSlides').innerHTML=''; stopSlides(); chatData=null;
+  $('#inCard').classList.add('hide'); const card=$$('.cc')[st.story]; card.style.visibility='hidden';
+  go('story');
+  fly(FULL_RECT, CARD_RECT, INTRO_MOTION.back, d.photo, STORIES[st.story].photo, '50% 50%', false, f=>{ card.style.visibility=''; f.remove(); }, d.pos);
+});
+
+/* 02-1 프로필 카드 */
+function openProfile(){
+  const s={...BASE,...STORIES[st.story]}, pr=s.profile||{line:PROFILE_TEMP[st.story],count:12};
+  $('#pfAv').innerHTML = personaAv(st.story);
+  $('#pfNm').textContent=s.name; $('#pfAg').textContent=s.age; $('#pfLn').textContent=pr.line.replace(/[“”"]/g,'');
+  $('#pfCh').innerHTML=s.chips.map(c=>`<span>${c}</span>`).join(''); $('#pfCnt').textContent=pr.count+'개';
+  $('#pfTh').innerHTML=PROFILE_THUMBS.map(t=>`<img src="${t}" alt="">`).join('');
+  $$('#pf .top>*, #pf .sec>*').forEach((el,i)=>el.style.transitionDelay = (0.06+i*0.03).toFixed(2)+'s');
+  $('#s-detail').classList.add('pf-on');
+}
+const closeProfile=()=>{ $$('#pf .top>*, #pf .sec>*').forEach(el=>el.style.transitionDelay='0s'); $('#s-detail').classList.remove('pf-on'); };
+$('#dWho').addEventListener('click', openProfile);
+$('#pfX').addEventListener('click', closeProfile);
+$('#pfDim').addEventListener('click', closeProfile);
+$('#pfArc').addEventListener('click', ()=>{ closeProfile(); go('archive'); });
+
+/* 03 */
+$('#grid').innerHTML = ARCHIVE.tiles.map((t,i)=>`<button class="tile press" data-i="${i}"><img src="assets/${t}.jpg" alt=""></button>`).join('');
+$('#grid').addEventListener('click', e => { const t=e.target.closest('.tile'); if(!t) return; st.archive=+t.dataset.i; go('adetail'); });
+
+/* 04 */
+function renderADetail(){
+  const A = ARCHIVE;
+  $('#adTitle').textContent = A.title; $('#adSub').textContent = A.sub; $('#adStory').innerHTML = A.story;
+  $('#adTags').innerHTML = A.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  $('#adInterp').textContent = A.interp; $('#adSense').textContent = A.sense; $('#adDessertT').textContent = A.dessertT;
+  $('#adSpec').innerHTML = A.spec.map(([k,v,box])=>`<div><p class="bl" style="margin-bottom:11px">${k}</p><p class="b">${v}</p>${box?`<div style="margin-top:11px;height:164px;border:1px solid var(--border);border-radius:4px"></div>`:''}</div>`).join('');
+  $('#adCol').innerHTML = ARCHIVE.tiles.map((t,i)=>`<button class="th" data-i="${i}"><img src="assets/${t}.jpg" alt=""></button>`).join('');
+  $('#adScroll').scrollTop = 0;
+  ad.ap = st.archive; ad.shown = -1; placeThumbs();
+}
+/* 오른쪽 썸네일 열: 휠·트랙패드·손가락으로 위아래 스크롤. ap(실수) = 가운데 크게 보이는 썸네일 번호 */
+const ad = { ap:0, anim:0, shown:-1 };
+const AD_STEP = 178;
+function placeThumbs(){
+  const n=ARCHIVE.tiles.length, ap=ad.ap, idx=Math.round(ap);
+  if(idx!==ad.shown){ ad.shown=idx; st.archive=idx; $('#adImg').src = `assets/${ARCHIVE.tiles[idx]}.jpg`; }
+  $$('#adCol .th').forEach((el,i)=>{
+    const d=i-ap, a=Math.abs(d), w=Math.max(0,1-a);           // w: 가운데에 가까울수록 1
+    const top = a<1 ? 330 + (d<0 ? (152-330) : (568-330))*a
+                    : d<0 ? 152+(d+1)*AD_STEP : 568+(d-1)*AD_STEP;
+    const sz=160+60*w;
+    Object.assign(el.style,{left:(45-30*w)+'px',top:top.toFixed(1)+'px',width:sz.toFixed(1)+'px',height:sz.toFixed(1)+'px',
+      borderRadius:(8+4*w)+'px',opacity:(.55+.45*w).toFixed(3),boxShadow:w>.5?`0 8px 12px rgba(0,0,0,${(.12*(w-.5)*2).toFixed(3)})`:'none'});
+  });
+}
+function adTo(target, dur=450){
+  const n=ARCHIVE.tiles.length; target=clamp(target,0,n-1);
+  cancelAnimationFrame(ad.anim); const from=ad.ap, t0=performance.now(), e=bez(.22,.8,.24,1);
+  const step=now=>{ const t=clamp((now-t0)/dur,0,1); ad.ap=from+(target-from)*e(t); placeThumbs(); if(t<1) ad.anim=requestAnimationFrame(step); };
+  ad.anim=requestAnimationFrame(step);
+}
+// 휠·트랙패드: 스크롤한 만큼 따라 움직이고, 멈추면 가까운 썸네일에 정착
+let adWheel=null;
+$('#adCol').addEventListener('wheel', e=>{
+  e.preventDefault(); cancelAnimationFrame(ad.anim);
+  let d=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX; if(e.deltaMode===1) d*=40; else if(e.deltaMode===2) d*=800;
+  if(!adWheel) adWheel={a0:ad.ap,t:0};
+  ad.ap=clamp(ad.ap+d/AD_STEP,0,ARCHIVE.tiles.length-1); placeThumbs();
+  clearTimeout(adWheel.t); adWheel.t=setTimeout(()=>{ const mv=ad.ap-adWheel.a0; adWheel=null;
+    adTo(mv>.15?Math.ceil(ad.ap-.001):mv<-.15?Math.floor(ad.ap+.001):Math.round(ad.ap), 380); }, 120);
+},{passive:false});
+// 손가락·마우스로 끌기 + 탭으로 선택
+let adDrag=null;
+$('#adCol').addEventListener('pointerdown', e=>{ cancelAnimationFrame(ad.anim); adDrag={y0:e.clientY,a0:ad.ap,moved:false,th:e.target.closest('.th'),h:[[performance.now(),e.clientY]]}; $('#adCol').setPointerCapture(e.pointerId); });
+$('#adCol').addEventListener('pointermove', e=>{ if(!adDrag) return; const dy=(e.clientY-adDrag.y0)/scale; if(Math.abs(dy)>8) adDrag.moved=true;
+  if(adDrag.moved){ ad.ap=clamp(adDrag.a0-dy/AD_STEP,-.3,ARCHIVE.tiles.length-.7); placeThumbs(); }
+  adDrag.h.push([performance.now(),e.clientY]); if(adDrag.h.length>6) adDrag.h.shift(); });
+const adUp=e=>{ if(!adDrag) return; const d=adDrag; adDrag=null;
+  if(!d.moved){ if(d.th) adTo(+d.th.dataset.i); return; }
+  const [t1,y1]=d.h[0],[t2,y2]=d.h[d.h.length-1], v=(y2-y1)/scale/Math.max(1,t2-t1); // px/ms
+  adTo(Math.round(ad.ap - v*220/AD_STEP), 520); };                                  // 튕기면 관성만큼 더 이동
+$('#adCol').addEventListener('pointerup', adUp); $('#adCol').addEventListener('pointercancel', adUp);
+
+/* 06·07 reveal */
+function buildReveal(){
+  DESSERTS = DESSERT_SETS[st.story];
+$('#rvItems').innerHTML = DESSERTS.map((d,i)=>`<div class="dz rise" data-i="${i}" style="animation-delay:${.1+i*.12}s"><img src="${d.img}" alt=""></div>`).join('');
+$('#rvCards').innerHTML = DESSERTS.map((d,i)=>`<div class="dcard rise" style="left:${d.card}px;animation-delay:${.35+i*.12}s">
+  <p class="h2 c nm">${d.cardName||d.name}</p>
+  <div class="chips b">${d.chips.map(c=>`<span>${c}</span>`).join('')}</div>
+  <div class="rates b">${['달콤함','상큼함','식감 강도'].map((l,k)=>`<span>${l}</span><span class="rd">${[0,1,2,3,4].map(n=>`<i class="${n<d.rate[k]?'f':''}"></i>`).join('')}</span>`).join('')}</div></div>`).join('');
+}
+const SLOT = {c:[300,232,765,574], l:[61,364,404,302], r:[913,364,405,302]};   // 양옆을 바깥으로 60px 벌려 가운데 접시와 겹치지 않게
+function renderReveal(fresh){
+  if(fresh || DESSERTS!==DESSERT_SETS[st.story]) buildReveal();
+  const s = STORIES[st.story];
+  $('#rvTitle').innerHTML = `<p>${s.call}님의 기억을 담은</p><p>세 가지 디저트가 완성되었어요.</p>`;
+  if(fresh){ $$('.rise').forEach(el=>{ el.style.animation='none'; el.offsetWidth; el.style.animation=''; }); }
+  const f = st.focus;
+  $$('.dz').forEach((el,i)=>{
+    let r = DESSERTS[i].rect, op = 1, slot = 'rest';
+    if(f!==null){ slot = i===f ? 'c' : i===(f+2)%3 ? 'l' : 'r'; r = SLOT[slot]; op = i===f ? 1 : .38; }
+    const prev = el.dataset.slot; el.dataset.slot = slot; clearTimeout(el._wrap);
+    const place = () => Object.assign(el.style,{left:r[0]+'px',top:r[1]+'px',width:r[2]+'px',height:r[3]+'px',zIndex:i===f?2:1});
+    // 왼쪽 끝 ↔ 오른쪽 끝으로 가는 디저트는 화면을 가로지르며 다른 디저트와 겹치므로:
+    // 바깥쪽으로 살짝 밀려나며 사라지고 → 반대편 바깥에서 살짝 작게 들어오며 서서히 나타남
+    if((prev==='l' && slot==='r') || (prev==='r' && slot==='l')){
+      const out = prev==='r' ? 1 : -1;
+      el.style.transition = 'opacity .32s cubic-bezier(.4,0,1,1), translate .32s cubic-bezier(.4,0,1,1)';
+      el.style.translate = (out*50)+'px 0'; el.style.opacity = 0;
+      el._wrap = setTimeout(() => {
+        el.style.transition = 'none'; place(); el.style.translate = (-out*60)+'px 0'; el.style.scale = '.9'; el.offsetWidth;
+        el.style.transition = 'opacity .7s cubic-bezier(.2,.6,.3,1), translate .8s cubic-bezier(.2,.7,.2,1), scale .8s cubic-bezier(.2,.7,.2,1)';
+        el.style.translate = '0px 0'; el.style.scale = '1'; el.style.opacity = op;
+      }, 320);
+      return;
+    }
+    el.style.transition = ''; place(); el.style.opacity = op;
+  });
+  const on = f!==null;
+  $('#rvSub').classList.toggle('hide', on); $('#rvCards').classList.toggle('hide', on);
+  $('#rvPill').classList.toggle('hide', !on); $('#rvCta').classList.toggle('hide', !on);
+  if(on) $('#rvPill').textContent = DESSERTS[f].name;
+}
+$('#rvCards').classList.add('fadeable');
+$('#rvBack').addEventListener('click', () => { if(st.focus!==null){ st.focus=null; renderReveal(false); } else go('detail'); });
+$('#rvItems').addEventListener('click', e => { const d=e.target.closest('.dz'); if(!d) return; st.focus=+d.dataset.i; st.dessert=st.focus; renderReveal(false); });
+swipe($('#s-reveal'), dir => { if(st.focus===null) return; st.focus=(st.focus+(dir<0?1:2))%3; st.dessert=st.focus; renderReveal(false); });
+
+/* 08 preview */
+const pv = $('#pv'), pvIn = $('#pvIn'), pvA = $('#pvA'), pvB = $('#pvB');
+const RECT = { full:[351,145,663,698], fullOpen:[99.5,269,461,486], section:[442,156,482,671], sectionOpen:[111,218,406,565], change:[436,234,493,520] };
+let flavorStep = 0;
+function layoutPreview(){
+  coClose();
+  const d = DESSERTS[st.dessert], m = st.mode, open = st.panel && m!=='change';
+  const key = m==='change' ? 'change' : m + (open?'Open':'');
+  const r = RECT[key];
+  Object.assign(pv.style,{left:r[0]+'px',top:r[1]+'px',width:r[2]+'px',height:r[3]+'px'});
+  const main = d.preview || d.img, sec = d.section || main;
+  pvA.src = main; pvB.src = sec; pvB.style.opacity = m==='section' ? 1 : 0; pvA.style.opacity = m==='section' ? 0 : 1;
+  resetTilt(); ttSetup(ttCfg(d)); ttShow();
+  if(m!=='full' || open){ dcCancel(); DC.drag=false; DC.p=0; DC.band=0; }
+  pv.toggleAttribute('data-dc', m==='full' && !open && !!d.turntable); dcRender();
+  $$('#seg button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
+  $('#segInd').style.transform = `translateX(${['full','section','change'].indexOf(m)*124}px)`;
+  $('#gSwipe').classList.toggle('hide', !(m==='full' && !open && !st.guided.full));
+  $('#gTap').classList.toggle('hide', !(m==='change' && !st.guided.change));
+  $('#pInfo').classList.toggle('open', open && m==='full');
+  $('#pSec').classList.toggle('open', open && m==='section');
+  $('#bAnalyze').classList.toggle('hide', open || m==='change');
+  $('#bClose').classList.toggle('hide', !open);
+  $('#bDone').classList.toggle('hide', open);
+  flavorStep = 0; renderFlavor(); $('#flavor').classList.toggle('hide', m!=='change' || !st.guided.change);
+  // 패널 내용
+  $('#piName').textContent = d.name;
+  $('#piDesc').textContent = d.desc || INFO.desc;
+  $('#piRows').innerHTML = (d.rows || INFO.rows).map(([t,x,w,th],i)=>`<div class="abs ph" style="left:37px;top:${236+i*137}px;${th?`background:url('${th}') center/cover,repeating-conic-gradient(#ececec 0 25%,#fafafa 0 50%) 0 0/22px 22px`:''}"></div><p class="abs h2" style="left:169px;top:${236+i*137}px">${t}</p><p class="abs bl" style="left:169px;top:${273+i*137}px;width:${w}px">${x}</p>`).join('');
+  $('#psStruct').textContent = INFO.struct; $('#psStructD').textContent = INFO.structD; $('#psFlow').textContent = INFO.flow.join(' → ');
+  $('#psLayers').innerHTML = INFO.layers.map(([c,t,x,l,tp,tl],k)=>`<span class="dotc" style="left:${l-1}px;top:${tp-1}px;background:${c}"></span><div class="abs b" style="left:${tl-1}px;top:${tp+29}px;transform:translateY(-50%);width:${[133,137,146][k]}px"><p>${t}</p><p>${x}</p></div>`).join('');
+}
+function renderFlavor(){ $('#flavor').innerHTML = INFO.flow.map((t,i)=>`<span class="${i===flavorStep?'on':''}">${t}</span>`).join(''); }
+$('#seg').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; st.mode=b.dataset.m; layoutPreview(); });
+/* 구조 알아보기 → 구조 코치마크 (Figma 1201:1265·1309·1353)
+   누끼 모양 = 디저트 실제 테두리. 코치마크가 없는 디저트는 기존 구조 패널을 엶 */
+const ell = (cx,cy,rx,ry) => `M ${cx-rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx+rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx-rx} ${cy} Z`;
+const COACH = { // 누끼: 실제 테두리를 단순화한 패스. 문구: 26졸전 Week9 디저트 설명·Text & Emotion
+  d1a: { name:"품은 온기", img:'assets/preview-center.png', w:663, h:698, tf:[351, 167, 1], steps:[{"chip": "토핑", "title": "눈 결정", "body": "차가운 하루 끝, 퇴근길에 내리던 눈을 눈 결정을 닮은 장식으로 표현했어요.", "top": 182, "d": "M 490.3 133.5 C 490.0 130.8 488.8 128.6 487.1 127.0 C 485.4 125.5 483.6 124.6 480.0 124.4 C 476.5 124.1 471.5 124.4 465.8 125.4 C 460.2 126.5 450.4 130.2 446.3 130.9 C 442.2 131.6 442.4 131.3 441.4 129.8 C 440.4 128.2 439.9 125.5 440.4 121.5 C 440.8 117.6 444.4 112.5 444.3 105.9 C 444.1 99.4 445.0 93.5 439.5 82.3 C 434.1 71.1 419.5 49.1 411.6 38.7 C 403.7 28.3 397.0 22.3 392.1 20.0 C 387.2 17.7 385.2 22.5 382.3 24.9 C 379.5 27.3 374.5 33.2 374.9 34.4 C 375.4 35.6 383.1 31.6 385.0 31.9 C 386.9 32.1 386.4 34.6 386.2 35.8 C 385.9 37.0 387.9 37.1 383.7 39.1 C 379.6 41.0 368.1 42.8 361.2 47.4 C 354.3 52.0 346.5 61.8 342.4 66.5 C 338.4 71.1 339.2 73.7 336.9 75.2 C 334.7 76.8 331.3 74.3 328.8 75.7 C 326.3 77.1 324.2 82.3 322.1 83.6 C 319.9 84.8 319.8 84.9 316.0 83.3 C 312.3 81.6 303.4 75.6 299.3 73.7 C 295.2 71.8 293.6 72.1 291.4 72.0 C 289.3 71.9 288.2 72.2 286.3 73.2 C 284.3 74.2 282.6 74.6 279.7 78.1 C 276.8 81.7 271.6 90.9 268.9 94.4 C 266.2 97.9 265.6 98.6 263.5 99.3 C 261.5 100.0 261.1 100.2 256.6 98.8 C 252.1 97.5 240.8 92.5 236.4 91.2 C 232.0 89.9 231.8 89.9 230.1 91.0 C 228.5 92.1 228.2 96.2 226.5 97.7 C 224.8 99.1 223.3 97.2 220.0 99.5 C 216.7 101.9 211.1 106.1 206.8 111.8 C 202.4 117.5 196.5 128.0 194.1 133.5 C 191.7 139.0 192.2 140.0 192.3 144.6 C 192.4 149.2 193.0 153.6 194.6 161.1 C 196.3 168.6 200.2 183.8 202.3 189.4 C 204.4 195.0 201.6 192.7 207.5 194.8 C 213.3 196.9 230.7 201.4 237.2 202.2 C 243.8 203.0 241.7 199.6 246.9 199.4 C 252.2 199.3 264.2 200.4 268.6 201.3 C 272.9 202.1 271.4 204.0 273.2 204.4 C 275.0 204.9 274.3 203.2 279.3 204.1 C 284.3 205.1 292.4 208.5 303.0 209.9 C 313.7 211.4 335.3 212.6 343.3 212.8 C 351.3 213.0 349.1 211.9 351.1 211.2 C 353.1 210.4 354.0 209.4 355.2 208.2 C 356.3 207.1 356.9 207.1 358.0 204.1 C 359.2 201.0 360.5 192.5 362.0 189.8 C 363.5 187.1 365.2 188.1 366.9 187.9 C 368.6 187.7 369.9 187.8 372.3 188.7 C 374.6 189.7 376.6 193.2 381.0 193.7 C 385.4 194.1 394.5 190.6 398.5 191.6 C 402.4 192.7 401.5 197.8 404.6 199.8 C 407.8 201.8 409.6 203.0 417.4 203.6 C 425.2 204.3 444.7 204.1 451.4 203.9 C 458.2 203.7 454.4 204.8 457.8 202.3 C 461.2 199.8 468.2 193.0 472.1 188.7 C 475.9 184.4 479.2 181.5 481.1 176.4 C 483.0 171.3 483.2 162.3 483.4 158.1 C 483.6 154.0 481.2 154.2 482.2 151.8 C 483.1 149.4 487.8 146.6 489.1 143.6 C 490.5 140.5 490.7 136.3 490.3 133.5 Z"}, {"chip": "겉", "title": "사과차 젤리", "body": "할머니가 아무것도 묻지 않고 내준 따뜻한 사과차를 반투명한 사과차 젤리로 담았어요.", "top": 471, "d": "M 577.0 563.0 L 476.0 653.0 L 459.0 659.0 L 163.0 630.0 L 85.0 615.0 L 77.0 212.1 L 186.0 161.0 L 227.5 149.5 L 580.0 179.6 Z"}, {"chip": "중심", "title": "꿀 무스와 사과 커스터드", "body": "“일하다 보면 그럴 수도 있지” 하던 위로를 꿀 무스와 황금빛 사과 커스터드 코어로 표현했어요.", "top": 487, "d": "M 143 420 A 183 166 0 1 0 509 420 A 183 166 0 1 0 143 420 Z"}, {"chip": "바닥", "title": "바닥", "body": "무스와 코어를 받쳐 주는 바닥이에요.", "top": 675, "d": "M 161.0 611.0 L 172.0 582.0 L 184.0 568.0 L 410.0 582.0 L 428.0 590.0 L 434.0 632.0 L 432.0 638.0 L 393.0 649.0 L 368.0 649.0 L 192.0 631.0 Z"}] },
+  d1b: { name:"녹아내린 마음", img:'tt/d1b-after/000.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "김 서린 창문", "body": "할머니 집 창 너머로 눈이 계속 내리던 장면을 김 서린 창문을 닮은 장식으로 표현했어요.", "top": 198, "d": "M 585.0 151.0 L 537.0 113.0 L 252.0 196.0 L 298.0 240.0 L 468.0 201.0 L 505.0 207.0 Z"}, {"chip": "위층", "title": "아이보리", "body": "위로를 통해 서서히 풀린 마음을 부드러운 아이보리 층으로 표현했어요.", "top": 296, "d": "M 562.0 166.0 L 257.3 159.7 L 227.0 270.0 L 230.7 410.7 L 298.0 411.4 L 340.0 406.3 L 382.0 406.4 L 424.0 404.2 L 466.0 407.9 L 508.0 417.0 L 556.3 417.0 Z"}, {"chip": "가운데", "title": "사과빛", "body": "할머니가 건넨 따뜻한 사과차를 사과빛 곡선 층으로 표현했어요.", "top": 437, "d": "M 556.3 417.0 L 508.0 417.0 L 466.0 407.9 L 424.0 404.2 L 382.0 406.4 L 340.0 406.3 L 298.0 411.4 L 230.7 410.7 L 232.9 496.0 L 270.0 496.0 L 284.0 494.1 L 298.0 488.9 L 312.0 486.0 L 340.0 492.5 L 354.0 493.5 L 480.0 491.7 L 494.0 490.2 L 508.0 484.9 L 554.7 484.9 Z"}, {"chip": "아래층", "title": "홍차색", "body": "실수 후 굳어 있던 마음을 짙은 홍차색 층으로 표현했어요.", "top": 503, "d": "M 234.0 538.0 L 240.0 561.0 L 545.0 567.0 L 553.0 561.0 L 554.7 484.9 L 508.0 484.9 L 494.0 490.2 L 480.0 491.7 L 354.0 493.5 L 340.0 492.5 L 312.0 486.0 L 298.0 488.9 L 284.0 494.1 L 270.0 496.0 L 232.9 496.0 Z"}] },
+  d1c: { name:"눈 속에서도", img:'tt/d1c/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "황금빛으로 물드는 장식", "body": "투명했다가 황금빛으로 물드는 둥근 장식과 흰 크림으로, 눈 내리던 퇴근길에서 따뜻한 사과차로 넘어가는 순간을 표현했어요.", "top": 189, "d": "M 508.4 180.0 C 507.6 174.3 505.7 170.3 501.4 165.1 C 497.2 159.8 488.5 154.4 483.0 148.5 C 477.5 142.5 472.7 136.5 468.2 129.4 C 463.8 122.2 460.0 110.3 456.6 105.4 C 453.2 100.5 451.5 101.0 447.8 100.0 C 444.1 98.9 439.4 98.6 434.6 99.2 C 429.7 99.7 424.1 101.1 418.5 103.1 C 412.9 105.1 406.5 108.0 400.8 111.0 C 395.1 114.1 392.6 114.2 384.4 121.4 C 376.1 128.5 358.6 145.8 351.2 153.8 C 343.9 161.9 343.1 164.5 340.1 169.7 C 337.2 174.9 334.8 180.1 333.4 185.0 C 332.0 189.8 331.7 194.8 331.9 198.8 C 332.2 202.8 333.6 206.4 334.9 209.1 C 336.3 211.8 337.6 213.2 340.1 214.9 C 342.5 216.6 345.8 218.5 349.7 219.4 C 353.5 220.4 357.6 221.4 363.3 220.7 C 368.9 220.0 375.2 219.1 383.5 215.0 C 391.8 210.9 406.7 199.5 413.1 196.1 C 419.5 192.6 419.0 193.2 421.8 194.2 C 424.7 195.2 428.2 198.9 430.2 202.0 C 432.3 205.1 434.0 210.4 434.1 212.9 C 434.2 215.4 433.7 215.8 431.0 217.3 C 428.3 218.8 420.5 220.1 417.9 221.7 C 415.3 223.4 414.9 225.6 415.6 227.2 C 416.3 228.7 418.9 230.3 422.1 230.9 C 425.4 231.6 429.4 232.1 435.2 231.0 C 441.1 229.8 450.0 225.7 457.3 224.0 C 464.6 222.3 473.1 222.6 479.2 220.9 C 485.4 219.2 489.7 217.5 494.2 213.8 C 498.7 210.2 504.0 204.5 506.3 198.9 C 508.7 193.3 509.2 185.6 508.4 180.0 Z"}, {"chip": "위층", "title": "황금빛 층", "body": "할머니의 사과차로 녹아내린 마음을 따뜻한 황금빛 층으로 표현했어요.", "top": 311, "d": "M 550.9 465.6 L 560.0 199.0 L 556.0 169.0 L 471.0 145.0 L 272.0 159.0 L 264.0 164.0 L 219.0 276.0 L 224.9 448.6 Z"}, {"chip": "아래층", "title": "청회색 층", "body": "여전히 추운 겨울과 눈 내리는 퇴근길을 차가운 청회색 층으로 표현했어요.", "top": 488, "d": "M 228.0 538.0 L 234.0 557.0 L 455.0 569.0 L 542.0 567.0 L 550.9 465.6 L 224.9 448.6 Z"}] },
+  d2a: { name:"터지는 여름", img:'tt/d2a/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "자유롭게 뻗은 장식", "body": "모든 것이 새롭고 자유로웠던 스무 살 여름을 자유롭게 뻗은 장식으로 표현했어요.", "top": 211, "d": "M 259.9 182.8 C 259.7 184.4 260.2 185.6 260.9 186.5 C 261.6 187.5 261.1 187.9 264.2 188.6 C 267.3 189.2 271.3 188.7 279.6 190.6 C 287.9 192.5 307.7 197.5 313.9 200.1 C 320.1 202.6 316.6 202.1 316.8 206.0 C 317.0 209.9 314.6 218.5 315.1 223.4 C 315.6 228.3 318.3 232.7 319.8 235.3 C 321.3 237.9 322.8 238.7 324.1 238.9 C 325.4 239.0 327.2 239.5 327.7 236.2 C 328.3 233.0 326.2 224.1 327.5 219.4 C 328.8 214.7 332.3 211.3 335.6 208.3 C 338.9 205.4 342.9 202.5 347.4 201.8 C 351.9 201.2 359.5 202.8 362.8 204.5 C 366.2 206.1 368.2 207.5 367.6 211.7 C 367.0 215.9 357.5 226.4 359.3 229.6 C 361.1 232.9 373.3 227.5 378.5 231.0 C 383.7 234.5 386.6 246.4 390.6 250.9 C 394.6 255.4 398.3 256.1 402.4 257.8 C 406.4 259.6 412.2 261.1 415.1 261.4 C 418.0 261.7 419.1 260.4 419.9 259.6 C 420.6 258.9 423.1 259.7 419.6 256.8 C 416.1 253.9 402.7 245.6 398.9 242.0 C 395.0 238.4 396.6 237.2 396.5 235.4 C 396.3 233.6 396.3 232.8 397.9 231.4 C 399.6 229.9 401.7 228.1 406.5 226.5 C 411.4 224.8 421.7 224.3 427.0 221.6 C 432.3 219.0 433.3 211.6 438.5 210.5 C 443.6 209.5 453.8 215.0 457.7 215.4 C 461.7 215.8 462.3 214.9 462.1 212.9 C 461.9 211.0 462.5 208.6 456.8 203.4 C 451.1 198.2 433.0 186.4 427.8 181.7 C 422.6 177.1 425.3 177.4 425.6 175.5 C 425.8 173.7 426.9 171.7 429.2 170.8 C 431.4 169.9 433.4 169.1 439.0 170.2 C 444.7 171.3 454.5 173.7 462.9 177.5 C 471.3 181.3 481.4 187.4 489.5 193.0 C 497.6 198.5 506.8 207.4 511.5 210.7 C 516.2 214.0 516.3 213.0 517.9 212.7 C 519.4 212.4 521.1 211.1 520.9 209.0 C 520.7 206.9 519.8 204.0 516.6 200.3 C 513.4 196.7 506.7 191.1 501.4 187.0 C 496.1 182.9 490.7 179.1 485.0 175.8 C 479.4 172.5 476.7 170.5 467.6 167.3 C 458.4 164.1 438.1 159.3 430.1 156.7 C 422.0 154.1 423.5 151.4 419.2 151.4 C 414.8 151.4 407.8 156.0 404.2 156.8 C 400.6 157.5 399.3 157.3 397.4 155.8 C 395.5 154.3 393.6 152.7 393.0 147.6 C 392.3 142.5 394.0 129.8 393.4 125.2 C 392.7 120.5 390.6 119.5 389.1 119.6 C 387.6 119.7 385.9 119.5 384.6 125.6 C 383.2 131.8 382.5 150.4 380.9 156.7 C 379.3 163.1 377.4 162.7 374.7 163.8 C 372.1 164.9 369.8 164.8 364.7 163.2 C 359.7 161.6 350.2 155.9 344.6 154.5 C 338.9 153.0 338.0 152.2 330.7 154.6 C 323.3 156.9 311.3 165.3 300.5 168.5 C 289.6 171.8 272.0 172.7 265.7 174.0 C 259.3 175.3 263.2 175.0 262.2 176.5 C 261.2 178.0 260.1 181.1 259.9 182.8 Z"}, {"chip": "중심", "title": "노란 불꽃", "body": "어두운 바다 위로 터지던 불꽃놀이를 큐브 속에 퍼지는 노란 불꽃으로 표현했어요.", "top": 358, "d": "M 490.6 245.3 C 484.9 245.8 464.4 250.6 456.4 251.5 C 448.3 252.4 445.8 251.7 442.1 250.7 C 438.4 249.6 435.8 248.2 434.2 245.2 C 432.5 242.2 434.2 235.0 432.1 232.7 C 430.1 230.3 428.2 230.7 422.0 231.1 C 415.8 231.4 402.8 232.8 394.9 234.7 C 387.0 236.7 385.4 241.6 374.4 242.6 C 363.3 243.5 337.9 240.2 328.5 240.4 C 319.2 240.6 320.6 242.3 318.3 243.8 C 316.1 245.3 315.2 247.9 315.0 249.4 C 314.7 250.9 312.8 249.6 316.8 252.8 C 320.8 256.0 330.5 265.1 338.8 268.5 C 347.1 271.9 357.4 271.2 366.5 273.3 C 375.6 275.4 387.7 279.2 393.3 281.2 C 398.8 283.2 398.4 283.7 399.7 285.5 C 400.9 287.4 401.5 289.6 400.7 292.3 C 400.0 295.0 398.6 298.5 395.2 301.5 C 391.8 304.5 383.7 307.0 380.2 310.3 C 376.6 313.6 376.1 318.9 373.9 321.5 C 371.8 324.1 370.8 324.9 367.4 325.9 C 364.0 327.0 362.2 328.4 353.3 327.6 C 344.5 326.8 321.8 322.1 314.2 321.2 C 306.5 320.2 308.8 321.3 307.4 322.0 C 306.1 322.7 305.3 321.2 306.1 325.2 C 307.0 329.2 309.3 340.7 312.6 346.0 C 315.9 351.3 323.7 354.1 326.0 357.0 C 328.2 360.0 327.1 361.6 326.2 363.6 C 325.3 365.5 326.5 365.4 320.6 368.6 C 314.6 371.9 297.0 379.6 290.6 383.1 C 284.1 386.6 283.5 387.7 281.7 389.4 C 279.8 391.2 279.7 392.3 279.5 393.6 C 279.3 394.8 278.0 395.7 280.6 397.1 C 283.2 398.5 292.1 400.6 295.1 402.0 C 298.0 403.3 297.7 403.9 298.3 405.2 C 298.8 406.4 299.1 407.7 298.3 409.5 C 297.6 411.2 298.5 411.6 293.5 415.6 C 288.5 419.6 273.0 429.4 268.3 433.6 C 263.5 437.8 264.0 439.3 264.9 440.9 C 265.7 442.5 264.4 444.1 273.2 443.0 C 281.9 442.0 308.2 435.7 317.5 434.4 C 326.8 433.0 325.8 434.2 329.1 434.7 C 332.3 435.3 334.2 435.8 337.0 437.5 C 339.7 439.1 343.4 441.8 345.6 444.6 C 347.7 447.4 349.5 451.0 349.9 454.4 C 350.2 457.8 349.5 460.3 347.6 464.9 C 345.7 469.4 339.9 478.1 338.6 481.6 C 337.4 485.1 334.6 487.6 339.9 485.8 C 345.3 484.1 362.9 474.0 370.7 470.9 C 378.5 467.7 382.8 467.3 386.8 467.0 C 390.7 466.7 391.1 466.4 394.4 469.1 C 397.8 471.7 404.2 480.5 406.9 482.9 C 409.5 485.4 409.1 484.5 410.2 483.8 C 411.4 483.1 411.8 484.0 413.8 478.8 C 415.7 473.6 419.5 457.9 421.9 452.6 C 424.4 447.4 425.5 449.1 428.3 447.6 C 431.1 446.2 434.6 444.5 438.8 443.9 C 442.9 443.3 444.5 442.0 453.0 443.9 C 461.6 445.8 482.9 453.6 490.2 455.4 C 497.4 457.3 495.3 455.5 496.5 455.0 C 497.7 454.4 497.5 453.1 497.3 452.0 C 497.0 450.8 500.5 453.3 494.9 448.0 C 489.3 442.8 470.6 426.2 463.7 420.6 C 456.9 415.0 455.8 416.5 453.8 414.3 C 451.8 412.0 451.3 409.8 451.5 407.0 C 451.8 404.3 450.7 401.2 455.5 397.8 C 460.3 394.4 475.4 389.4 480.3 386.6 C 485.2 383.9 484.3 383.4 484.9 381.4 C 485.5 379.4 487.9 379.4 483.7 374.7 C 479.5 370.1 464.4 358.7 459.6 353.7 C 454.9 348.6 455.2 348.6 455.4 344.5 C 455.7 340.5 456.3 335.6 460.9 329.2 C 465.5 322.8 478.6 311.4 483.2 305.9 C 487.8 300.5 488.0 299.7 488.4 296.6 C 488.8 293.5 488.9 291.0 485.6 287.2 C 482.3 283.4 471.7 277.2 468.4 273.9 C 465.2 270.6 465.8 269.5 466.1 267.5 C 466.4 265.4 466.2 264.8 470.2 261.6 C 474.3 258.3 487.0 250.9 490.4 248.2 C 493.8 245.5 496.2 244.7 490.6 245.3 Z"}, {"chip": "몸체", "title": "바닷빛 큐브", "body": "친구들과 뛰어놀던 을왕리 바다를 투명한 바닷빛 큐브로 표현했어요.", "top": 365, "d": "M 566.0 169.3 L 539.0 568.0 L 531.0 573.0 L 230.0 554.0 L 224.0 537.0 L 215.0 270.0 L 269.5 162.3 Z"}] },
+  d2b: { name:"파도 사이 웃음", img:'tt/d2b/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "푸른 파도", "body": "함께 물장구치던 바다를 굽이치는 푸른 파도 토핑으로 표현했어요.", "top": 202, "d": "M 558.6 213.0 C 558.4 210.1 558.7 204.5 555.7 202.3 C 552.7 200.0 544.3 201.0 540.5 199.4 C 536.8 197.8 535.9 196.5 533.1 192.7 C 530.3 188.9 525.6 182.1 523.9 176.5 C 522.2 170.8 523.9 163.7 522.7 158.7 C 521.5 153.8 518.9 150.1 516.6 146.8 C 514.3 143.5 511.8 141.1 508.9 139.0 C 506.0 136.9 502.4 135.3 499.0 134.3 C 495.5 133.4 493.9 132.3 488.1 133.2 C 482.4 134.1 470.2 138.7 464.6 139.9 C 459.0 141.1 458.8 142.6 454.8 140.5 C 450.7 138.4 444.5 130.1 440.5 127.4 C 436.4 124.6 433.9 124.1 430.6 123.9 C 427.3 123.6 425.2 123.1 420.6 126.0 C 416.1 128.9 407.5 139.0 403.6 141.4 C 399.6 143.9 401.2 142.5 396.9 140.6 C 392.6 138.7 384.6 132.2 377.7 129.8 C 370.9 127.3 361.0 126.1 355.7 125.9 C 350.3 125.7 350.1 126.0 345.7 128.6 C 341.3 131.3 336.0 139.9 329.4 141.8 C 322.8 143.7 311.6 139.9 305.9 140.0 C 300.2 140.1 298.6 141.1 295.2 142.5 C 291.8 143.8 288.5 145.9 285.6 148.2 C 282.7 150.5 280.8 151.7 277.7 156.3 C 274.6 160.8 269.1 170.5 266.7 175.4 C 264.4 180.3 263.9 182.7 263.6 185.9 C 263.4 189.1 264.3 193.2 265.2 194.6 C 266.2 196.1 267.9 195.7 269.2 194.8 C 270.6 193.9 271.5 193.1 273.2 189.3 C 275.0 185.5 277.4 175.5 279.5 171.9 C 281.6 168.4 283.0 168.9 285.9 168.1 C 288.8 167.2 293.3 166.6 296.9 166.8 C 300.5 167.0 303.2 166.7 307.4 169.3 C 311.6 171.8 317.1 179.2 322.3 182.2 C 327.4 185.2 335.1 185.6 338.4 187.4 C 341.7 189.3 341.8 190.9 342.0 193.4 C 342.1 196.0 341.2 200.3 339.4 202.9 C 337.6 205.5 334.9 207.7 331.4 209.3 C 327.9 210.9 321.4 210.7 318.5 212.3 C 315.6 213.9 314.3 217.0 313.9 219.0 C 313.4 221.0 314.0 222.1 315.8 224.5 C 317.6 227.0 321.7 231.5 324.7 233.8 C 327.7 236.0 330.1 237.8 333.7 237.9 C 337.3 237.9 342.5 236.8 346.2 234.0 C 349.9 231.2 353.8 225.3 355.9 220.9 C 357.9 216.4 358.6 214.6 358.4 207.1 C 358.2 199.7 354.9 182.7 354.6 176.3 C 354.4 170.0 355.5 170.7 356.7 168.9 C 357.8 167.1 359.5 165.4 361.7 165.5 C 363.9 165.6 366.7 165.6 369.6 169.5 C 372.5 173.3 377.4 182.8 379.0 188.5 C 380.5 194.2 377.0 199.0 378.9 203.5 C 380.9 208.0 387.5 213.0 390.6 215.5 C 393.8 218.0 395.2 218.3 397.7 218.8 C 400.2 219.2 403.1 219.1 405.7 218.5 C 408.2 217.8 408.8 219.7 412.7 214.9 C 416.6 210.2 425.0 194.9 429.0 189.9 C 432.9 184.8 434.1 185.1 436.3 184.5 C 438.6 184.0 437.8 183.0 442.6 186.5 C 447.5 190.0 460.2 200.4 465.6 205.7 C 470.9 210.9 472.3 215.2 474.8 217.9 C 477.4 220.6 478.1 221.3 480.9 222.0 C 483.7 222.7 485.8 223.1 491.4 222.1 C 497.1 221.2 504.4 216.4 514.8 216.3 C 525.3 216.1 547.0 220.6 554.0 221.2 C 561.0 221.7 556.1 220.8 556.9 219.4 C 557.6 218.1 558.8 215.8 558.6 213.0 Z"}, {"chip": "몸체", "title": "모인 조각들", "body": "낯설었던 친구들과 점차 가까워진 하루를 나란히 모인 조각들로 표현했어요.", "top": 362, "d": "M 266.0 162.0 L 560.0 168.0 L 560.0 560.0 L 545.0 566.0 L 240.0 560.0 L 228.0 552.0 L 224.0 258.0 Z"}] },
+  d2c: { name:"피어오른 저녁", img:'tt/d2c/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "현미 튀일", "body": "숙소 앞에서 고기를 구워 먹던 저녁의 연기를 피어오르는 현미 튀일 장식으로 표현했어요.", "top": 164, "d": "M 454.8 49.5 C 453.4 48.8 451.0 47.6 449.0 48.7 C 447.0 49.7 444.2 50.6 442.7 55.9 C 441.3 61.3 439.3 73.3 440.1 80.8 C 441.0 88.3 442.5 92.1 447.7 101.0 C 453.0 110.0 467.3 127.2 471.6 134.5 C 475.9 141.8 473.7 142.0 473.6 144.8 C 473.4 147.6 473.7 148.7 470.6 151.3 C 467.4 154.0 461.2 157.9 454.7 161.0 C 448.2 164.0 439.4 163.8 431.5 169.6 C 423.5 175.3 417.2 189.1 407.0 195.3 C 396.7 201.5 381.6 203.9 369.9 206.8 C 358.1 209.7 346.2 211.6 336.5 212.7 C 326.8 213.9 316.6 213.0 311.4 213.7 C 306.3 214.3 306.5 215.4 305.6 216.5 C 304.7 217.7 303.9 219.0 305.9 220.3 C 307.9 221.7 312.1 223.7 317.5 224.6 C 322.8 225.6 326.0 226.7 337.9 225.9 C 349.8 225.1 368.4 223.6 388.7 219.7 C 409.0 215.9 446.6 206.3 459.7 203.0 C 472.8 199.7 464.6 201.6 467.3 199.9 C 470.0 198.2 473.4 195.9 475.7 192.7 C 477.9 189.5 480.0 187.8 480.8 180.7 C 481.6 173.5 478.2 158.9 480.6 150.0 C 482.9 141.0 492.4 133.2 495.0 127.1 C 497.5 121.1 496.5 117.9 495.9 113.5 C 495.3 109.0 493.4 104.5 491.5 100.5 C 489.6 96.4 489.8 94.2 484.5 89.2 C 479.2 84.1 464.1 76.2 459.6 70.2 C 455.0 64.2 457.9 56.6 457.1 53.2 C 456.3 49.7 456.1 50.2 454.8 49.5 Z"}, {"chip": "위층", "title": "바다색 무스", "body": "해가 질 무렵의 바다를 바다색 무스로 표현했어요.", "top": 291, "d": "M 566.0 169.3 L 272.8 156.3 L 215.0 270.2 L 220.2 384.1 L 554.8 408.9 Z"}, {"chip": "아래층", "title": "원형 코어", "body": "함께 음식을 나누며 어색함이 사라지던 저녁을 구운 옥수수·흑임자·파인애플 캐러멜 코어로 표현했어요.", "top": 462, "d": "M 228.0 553.0 L 532.0 573.0 L 540.0 568.0 L 551.0 489.0 L 554.8 408.9 L 220.2 384.1 Z"}] },
+  d3a: { name:"뜻밖의 마음", img:'tt/d3a/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "베리 알갱이", "body": "예상하지 못한 고백에 커져가는 마음을 무르익는 베리 알갱이로 표현했어요.", "top": 193, "d": "M 322.9 174.1 C 321.9 178.2 320.2 178.8 324.0 187.3 C 327.8 195.8 340.6 217.7 345.7 225.2 C 350.7 232.6 350.1 230.0 354.2 232.1 C 358.2 234.1 364.0 236.1 370.0 237.4 C 375.9 238.6 370.8 240.7 389.8 239.4 C 408.8 238.1 465.8 232.1 484.2 229.7 C 502.6 227.4 496.5 227.2 500.1 225.3 C 503.6 223.4 504.8 221.0 505.5 218.4 C 506.1 215.7 505.1 211.8 504.1 209.3 C 503.1 206.8 501.7 205.3 499.4 203.4 C 497.0 201.4 493.7 199.1 490.1 197.7 C 486.5 196.2 480.8 196.0 477.8 194.7 C 474.7 193.5 482.2 203.9 471.9 190.4 C 461.6 176.9 427.3 127.7 416.1 113.8 C 404.9 99.9 407.9 108.3 404.6 107.2 C 401.4 106.1 399.1 106.8 396.5 107.4 C 393.9 108.0 392.6 107.4 389.2 110.8 C 385.8 114.2 381.2 123.1 376.0 127.8 C 370.8 132.5 363.1 134.8 358.2 139.2 C 353.3 143.6 351.3 150.0 346.6 154.0 C 341.8 157.9 333.7 159.4 329.8 162.7 C 325.9 166.1 323.8 170.0 322.9 174.1 Z"}, {"chip": "위층", "title": "복숭아빛 무스", "body": "장미의 연분홍빛을 닮은 복숭아빛 무스로 고백의 순간을 담았어요.", "top": 291, "d": "M 567.0 168.5 L 272.8 156.0 L 215.0 269.2 L 219.4 401.7 L 554.3 409.3 L 563.0 319.0 Z"}, {"chip": "아래층", "title": "연둣빛 무스", "body": "복숭아빛에서 연둣빛으로 이어지는 무스로 번져 가는 마음을 표현했어요.", "top": 469, "d": "M 224.0 543.0 L 230.0 554.0 L 496.0 572.0 L 539.0 568.0 L 554.3 409.3 L 219.4 401.7 Z"}] },
+  d3b: { name:"차오른 설렘", img:'tt/d3b/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "장미꽃잎", "body": "트렁크를 열자 보인 핑크 장미를 장미꽃잎을 닮은 토핑으로 표현했어요.", "top": 180, "d": "M 560.7 120.5 C 561.0 117.6 559.5 117.4 557.3 117.1 C 555.1 116.7 558.0 115.5 547.5 118.5 C 537.1 121.6 509.0 130.2 494.5 135.4 C 480.0 140.6 467.0 148.0 460.7 149.6 C 454.4 151.3 458.5 149.4 456.8 145.2 C 455.0 141.0 452.6 129.8 450.2 124.3 C 447.8 118.9 447.0 118.1 442.5 112.5 C 438.0 106.9 427.7 95.2 423.4 90.9 C 419.1 86.5 418.8 87.2 417.0 86.4 C 415.1 85.5 415.0 84.8 412.4 85.8 C 409.7 86.8 407.5 87.0 400.9 92.5 C 394.4 98.1 379.1 112.8 373.2 119.2 C 367.2 125.6 367.3 126.4 365.2 130.9 C 363.0 135.5 361.7 143.2 360.3 146.4 C 358.9 149.7 363.4 153.4 356.7 150.6 C 349.9 147.7 334.6 136.0 319.8 129.2 C 305.0 122.5 278.0 113.5 267.7 110.1 C 257.4 106.6 260.4 108.0 258.2 108.4 C 256.0 108.7 255.1 110.3 254.5 112.2 C 253.9 114.1 252.4 112.5 254.8 119.7 C 257.2 126.8 266.8 147.8 269.1 155.3 C 271.5 162.9 269.9 162.5 268.8 164.9 C 267.6 167.4 267.8 169.6 262.2 170.2 C 256.5 170.8 240.1 168.4 234.7 168.6 C 229.4 168.8 229.6 169.7 230.3 171.4 C 231.0 173.0 231.5 174.2 239.2 178.4 C 246.9 182.6 258.4 189.8 276.6 196.7 C 294.8 203.5 330.8 214.7 348.4 219.3 C 365.9 224.0 370.7 223.9 382.2 224.6 C 393.7 225.2 397.7 226.4 417.4 223.2 C 437.0 220.1 478.2 211.7 500.2 205.7 C 522.2 199.7 540.1 191.4 549.4 187.0 C 558.8 182.6 555.1 181.7 556.3 179.3 C 557.5 176.9 557.3 174.4 556.5 172.7 C 555.7 170.9 554.3 170.0 551.4 168.8 C 548.6 167.7 541.6 167.2 539.3 166.1 C 536.9 164.9 534.8 167.1 537.6 161.9 C 540.3 156.7 551.8 141.6 555.7 134.7 C 559.6 127.8 560.5 123.5 560.7 120.5 Z"}, {"chip": "몸체", "title": "딸기 젤리와 스트로베리 무스", "body": "고백의 놀람이 벅찬 설렘으로 번지는 순간을 루비빛 딸기 젤리와 스트로베리 무스로 표현했어요.", "top": 368, "d": "M 563.0 171.0 L 537.0 571.0 L 230.0 554.0 L 225.0 548.0 L 220.0 270.0 L 257.0 195.0 Z"}] },
+  d3c: { name:"노을 속 약속", img:'tt/d3c/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "아이보리 리본", "body": "놀람 끝에 찾아온 깊은 감동을 부드럽게 풀리는 아이보리 리본 장식으로 표현했어요.", "top": 172, "d": "M 485.9 69.8 C 483.9 65.4 481.1 63.7 478.6 62.1 C 476.1 60.5 474.0 60.0 471.0 60.1 C 468.0 60.3 464.1 61.0 460.6 62.8 C 457.0 64.7 452.4 68.1 449.9 71.2 C 447.3 74.2 446.3 77.0 445.2 80.9 C 444.1 84.9 443.6 90.9 443.3 95.1 C 443.1 99.4 442.9 102.4 443.8 106.6 C 444.7 110.8 447.9 117.6 448.7 120.6 C 449.4 123.6 449.1 123.5 448.2 124.8 C 447.4 126.1 446.6 127.7 443.7 128.5 C 440.7 129.3 435.9 126.8 430.6 129.6 C 425.3 132.5 415.4 141.7 411.6 145.4 C 407.8 149.2 408.7 147.2 407.9 151.9 C 407.1 156.7 407.9 169.3 406.8 173.9 C 405.7 178.4 403.1 179.2 401.2 179.0 C 399.3 178.9 397.0 178.4 395.5 173.2 C 393.9 168.0 392.2 159.8 391.9 147.9 C 391.6 135.9 393.5 110.8 393.4 101.3 C 393.3 91.9 393.1 93.8 391.4 91.2 C 389.7 88.5 389.3 87.8 383.2 85.5 C 377.0 83.2 362.1 80.8 354.4 77.3 C 346.7 73.9 341.0 67.1 336.7 64.9 C 332.4 62.6 331.3 63.7 328.6 63.9 C 325.9 64.1 323.2 64.9 320.7 66.0 C 318.2 67.2 316.2 68.6 313.9 70.9 C 311.6 73.2 309.1 74.7 307.0 79.8 C 304.8 84.8 301.7 93.4 300.8 101.3 C 300.0 109.2 300.3 118.5 301.8 127.2 C 303.4 135.9 307.2 146.5 310.3 153.7 C 313.4 161.0 316.4 165.4 320.5 170.5 C 324.6 175.7 324.4 177.5 335.0 184.6 C 345.6 191.8 373.4 208.2 384.1 213.5 C 394.7 218.8 393.0 216.1 398.9 216.5 C 404.8 216.9 412.2 213.6 419.6 215.7 C 427.0 217.9 437.1 227.1 443.3 229.5 C 449.4 231.9 453.5 230.4 456.3 230.0 C 459.2 229.7 459.3 229.0 460.4 227.4 C 461.5 225.8 463.8 225.0 462.9 220.7 C 462.0 216.3 456.1 205.6 454.8 201.1 C 453.6 196.6 451.4 201.9 455.4 193.8 C 459.4 185.8 473.1 165.4 478.8 152.7 C 484.4 140.1 487.2 128.6 489.2 118.0 C 491.2 107.3 491.2 96.8 490.7 88.8 C 490.1 80.8 487.9 74.3 485.9 69.8 Z"}, {"chip": "몸체", "title": "노을빛 무스", "body": "밤공기를 물들이던 금빛 조명을 노을빛 무스로 담고, 그 속에 다크 초콜릿·바닐라빈·화이트 초콜릿을 겹겹이 감쌌어요.", "top": 363, "d": "M 566.0 169.0 L 555.0 461.0 L 537.0 571.0 L 516.0 574.0 L 229.0 554.0 L 224.0 543.0 L 215.0 269.9 L 272.8 155.9 Z"}] },
+  d4a: { name:"켜켜이 쌓인 날들", img:'tt/d4a/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "필름 장식", "body": "23년 동안 사진관에 쌓여 온 순간들을 필름을 닮은 장식으로 표현했어요.", "top": 193, "d": "M 291.3 115.2 C 290.4 126.8 290.1 168.0 290.2 180.2 C 290.3 192.3 290.7 185.9 291.9 188.0 C 293.0 190.1 291.9 191.6 296.9 192.9 C 302.0 194.3 314.9 194.6 322.2 196.2 C 329.5 197.8 332.8 201.2 340.6 202.4 C 348.5 203.7 352.9 200.2 369.3 203.7 C 385.8 207.2 417.9 218.4 439.2 223.6 C 460.6 228.8 482.6 233.1 497.6 234.9 C 512.6 236.8 519.9 234.3 529.1 234.7 C 538.4 235.1 548.1 237.3 553.0 237.3 C 557.8 237.2 556.5 236.1 558.3 234.3 C 560.1 232.4 562.5 230.8 563.9 226.2 C 565.3 221.6 566.3 214.4 566.6 206.7 C 566.9 199.1 566.9 188.6 565.5 180.5 C 564.1 172.4 560.2 162.6 558.2 158.3 C 556.2 154.1 558.9 156.1 553.6 154.9 C 548.3 153.7 532.5 151.2 526.4 151.2 C 520.3 151.2 520.4 152.6 517.0 154.6 C 513.6 156.6 508.5 162.0 506.2 163.1 C 503.8 164.2 504.6 163.7 502.8 161.3 C 501.0 158.9 498.1 151.5 495.3 148.8 C 492.4 146.0 491.5 146.1 485.7 144.7 C 479.9 143.4 467.9 141.0 460.7 140.6 C 453.6 140.1 453.8 143.2 442.6 142.0 C 431.4 140.7 405.7 135.7 393.6 133.1 C 381.5 130.5 378.5 128.3 369.9 126.4 C 361.4 124.6 349.7 124.1 342.3 122.1 C 335.0 120.1 331.8 116.3 325.8 114.4 C 319.8 112.6 311.3 111.5 306.3 110.8 C 301.3 110.2 298.4 110.0 295.9 110.7 C 293.4 111.4 292.3 103.6 291.3 115.2 Z"}, {"chip": "위층", "title": "황금빛 층", "body": "반복된 하루가 모여 특별해진 지금을 따뜻한 황금빛 층으로 표현했어요.", "top": 256, "d": "M 556.0 244.0 L 286.0 116.0 L 215.0 270.0 L 218.4 356.4 L 553.5 368.7 Z"}, {"chip": "가운데", "title": "쌓인 층", "body": "매일 비슷하게 반복되던 하루하루를 켜켜이 쌓인 층으로 표현했어요.", "top": 402, "d": "M 553.5 368.7 L 218.4 356.4 L 222.0 447.1 L 551.6 462.8 Z"}, {"chip": "아래층", "title": "세피아 층", "body": "오래된 사진 봉투 속 시간을 세피아빛 층으로 표현했어요.", "top": 489, "d": "M 226.0 550.0 L 254.0 558.0 L 536.0 571.0 L 551.0 491.0 L 551.6 462.8 L 222.0 447.1 Z"}] },
+  d4b: { name:"마지막 한 장", img:'tt/d4b/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "황금빛 프레임", "body": "사진관의 마지막 날을 비스듬히 놓인 황금빛 프레임으로 표현했어요.", "top": 193, "d": "M 270.5 210.3 C 269.0 209.2 266.7 209.1 264.7 209.7 C 262.8 210.3 260.1 212.2 258.8 213.9 C 257.5 215.7 256.9 218.6 256.9 220.2 C 257.0 221.8 257.6 222.7 259.0 223.5 C 260.5 224.3 263.6 225.0 265.7 224.8 C 267.8 224.6 270.6 223.7 271.8 222.3 C 273.1 220.8 273.4 218.1 273.2 216.2 C 273.0 214.2 271.9 211.4 270.5 210.3 Z M 340.1 169.0 C 338.8 171.0 339.1 171.0 343.0 172.1 C 346.9 173.2 357.3 173.0 363.3 175.6 C 369.3 178.3 373.0 185.3 378.8 187.9 C 384.6 190.5 392.0 189.3 398.1 191.2 C 404.3 193.2 408.7 197.9 415.6 199.6 C 422.5 201.4 435.0 200.4 439.7 201.6 C 444.4 202.9 442.8 202.6 443.8 207.3 C 444.9 212.1 444.9 224.7 445.8 230.3 C 446.7 235.8 447.0 237.6 449.2 240.8 C 451.5 244.0 455.5 247.4 459.3 249.5 C 463.2 251.5 464.7 253.1 472.4 253.1 C 480.1 253.0 492.1 253.0 505.7 249.3 C 519.3 245.5 545.2 235.1 554.0 230.6 C 562.9 226.1 557.0 229.6 559.0 222.2 C 561.0 214.8 565.1 194.0 566.1 186.3 C 567.0 178.5 565.7 178.4 564.6 175.7 C 563.5 173.1 566.8 172.1 559.2 170.5 C 551.6 169.0 527.3 167.9 519.1 166.5 C 510.8 165.2 511.6 163.7 509.6 162.4 C 507.7 161.0 507.9 161.0 507.4 158.3 C 506.9 155.5 507.5 149.6 506.7 145.9 C 505.9 142.2 506.6 143.3 502.6 136.0 C 498.6 128.8 487.6 109.2 482.6 102.4 C 477.6 95.6 475.9 95.9 472.6 95.0 C 469.3 94.1 483.0 86.3 462.7 97.2 C 442.4 108.1 371.3 148.5 350.9 160.5 C 330.4 172.4 341.5 167.1 340.1 169.0 Z"}, {"chip": "몸체", "title": "명암 대비", "body": "떠나는 아쉬움과 오래 자리를 지킨 뿌듯함을 사진의 명암을 닮은 대비로 표현했어요.", "top": 364, "d": "M 557.0 174.6 L 542.0 552.0 L 537.0 571.0 L 518.0 574.0 L 229.0 554.0 L 224.0 542.0 L 214.0 265.6 L 272.0 159.0 Z"}] },
+  d4c: { name:"평범한 날의 빛", img:'tt/d4c/071.webp', w:800, h:800, tf:[333.5, 145, 0.8725], steps:[{"chip": "토핑", "title": "황금빛 장식", "body": "수많은 사람과 함께한 일상이 소중한 기억으로 남는 순간을 꼭대기의 황금빛 장식으로 표현했어요.", "top": 200, "d": "M 451.3 95.9 C 448.2 95.0 444.3 94.3 440.0 94.4 C 435.8 94.5 433.0 94.0 425.9 96.3 C 418.8 98.6 404.7 104.6 397.7 108.2 C 390.7 111.7 391.7 110.1 383.9 117.6 C 376.1 125.1 358.7 143.4 350.7 153.1 C 342.6 162.8 338.8 169.6 335.3 176.0 C 331.9 182.5 330.5 185.1 330.2 191.9 C 329.9 198.7 331.4 210.0 333.6 216.7 C 335.7 223.4 333.5 225.4 343.2 232.2 C 352.9 238.9 376.3 252.8 391.8 257.2 C 407.3 261.7 426.5 259.2 436.2 258.9 C 445.9 258.6 444.0 259.4 449.9 255.6 C 455.9 251.8 465.2 240.8 471.9 236.0 C 478.6 231.1 486.8 229.0 490.1 226.5 C 493.4 223.9 492.0 222.2 491.6 220.5 C 491.1 218.7 489.9 217.0 487.5 216.2 C 485.0 215.3 483.5 214.8 477.1 215.1 C 470.7 215.5 454.8 218.3 448.9 218.5 C 443.0 218.7 443.4 217.5 441.6 216.1 C 439.7 214.7 438.4 212.4 437.9 210.1 C 437.4 207.9 437.9 205.0 438.6 202.6 C 439.3 200.1 439.2 199.0 442.3 195.2 C 445.4 191.4 455.1 186.6 457.3 179.8 C 459.4 173.1 454.1 164.2 455.3 154.6 C 456.5 145.1 463.3 130.8 464.6 122.7 C 465.9 114.7 464.1 110.2 463.1 106.4 C 462.0 102.6 460.3 101.7 458.3 99.9 C 456.4 98.2 454.3 96.9 451.3 95.9 Z"}, {"chip": "몸체", "title": "둥근 형태와 다양한 층", "body": "사진관을 찾아온 사람들과 보낸 평범한 날들을 나란히 놓인 둥근 형태와 다양한 층으로 표현했어요.", "top": 361, "d": "M 571.0 571.0 L 515.0 574.0 L 286.0 562.0 L 227.0 551.0 L 215.0 307.0 L 215.0 163.9 L 335.8 152.3 L 573.0 170.0 Z"}] }
+};
+const CO = { c:null, i:0, t:0 };
+function coPaint(first){
+  const s = CO.c.steps[CO.i], spot = $('#coSpot'), card = $('#coCard');
+  const apply = () => { $('#coClipP').setAttribute('d', s.d); $('#coLine').setAttribute('d', s.d);
+    $('#coChip').textContent = `${s.chip} · ${CO.i+1}/${CO.c.steps.length}`; $('#coTitle').textContent = s.title; $('#coBody').textContent = s.body;
+    $('#coNext').textContent = CO.i === CO.c.steps.length-1 ? '완료' : '다음';
+    spot.classList.remove('out'); card.classList.remove('swap'); };
+  card.style.top = s.top + 'px';
+  clearTimeout(CO.t);
+  if(first){ apply(); return; }
+  spot.classList.add('out'); card.classList.add('swap'); CO.t = setTimeout(apply, 230);
+}
+function coOpen(c){ CO.c = c; CO.i = 0;
+  const tf = `translate(${c.tf[0]} ${c.tf[1]}) scale(${c.tf[2]})`;
+  ['#coBaseG','#coT'].forEach(q => $(q).setAttribute('transform', tf));
+  ['#coBase','#coLit'].forEach(q => { const im=$(q); im.setAttribute('href', c.img); im.setAttribute('width', c.w); im.setAttribute('height', c.h); });
+  dcCancel(); DC.p = 0; dcRender(); pv.classList.add('co'); coPaint(true); $('#coach').classList.add('on'); }
+function coClose(){ clearTimeout(CO.t); $('#coach').classList.remove('on'); pv.classList.remove('co'); }
+$('#bAnalyze').addEventListener('click', () => { const c = COACH[DESSERTS[st.dessert].k];
+  if(c && st.mode==='full'){ coOpen(c); return; }
+  st.panel=true; layoutPreview(); });
+$('#coNext').addEventListener('click', () => { if(CO.i < CO.c.steps.length-1){ CO.i++; coPaint(); } else coClose(); });
+$('#coSkip').addEventListener('click', coClose);
+$('#bClose').addEventListener('click', () => { st.panel=false; layoutPreview(); });
+
+// 전체 보기: 360° 턴테이블 (팀원 구현 이식) — d.turntable 프레임이 있으면 손으로 돌리기, 없으면 기울이기로 대체
+// 두 손가락 확대·축소, 두 번 탭하면 원래 크기로
+const cv = $('#pvCv'), cx = cv.getContext('2d');
+const TT = {cfg:null, cfgA:null, imgs:[], imgsA:[], ready:false, dc:false, pos:0, view:0, vel:0, drag:false, samples:[], key:'', load:0};
+const PX_PER_FRAME = 7; // (변화 보기 회전용) 1366 기준 px 당 1프레임
+const wrapF = i => ((i % TT.cfg.count) + TT.cfg.count) % TT.cfg.count;
+
+/* ── 드래그 변화 (전체 보기) ─────────────────────────────
+   p: 0(변화 전) ~ 1(변화 후). 보이는 프레임 = round(p×71) → 0°~355°, 변화 전→후
+   오른쪽으로 끌면 p가 늘고, 손을 떼면 1초 동안 ease-out cubic으로 0으로 돌아옴
+   크리스탈(변화 전/후 턴테이블이 따로 있는 디저트): 같은 각도의 b·a 두 장을 겹치고 a 투명도 = easeInOutQuad(p) */
+const DC = { p:0, band:0, x0:0, drag:false, pid:null, raf:0, retFrom:null,
+  RET_MS:1000, BAND_MAX:18, BAND_K:120 };
+const easeIOQ = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const dcMaxDist = () => Math.max(420, Math.min(1366*.85, pv.offsetWidth*1.5));   // 무대(1366) 기준 px
+const stageX = e => e.clientX/scale;
+
+// cfg 고르기: 전체 보기 = 드래그 변화 / 변화 보기(도윤) = 변화 후 렌더 자유 회전
+const ttCfg = d => {
+  if(st.mode==='full' && d.turntable) return {main:d.turntable, a:d.after||null, dc:true};
+  if(st.mode==='change' && d.after) return {main:d.after, a:null, dc:false};
+  return null;
+};
+function ttSetup(c){
+  const main = c ? c.main : null, a = c ? c.a : null;
+  if(main===TT.cfg && a===TT.cfgA) return;
+  dcCancel(); DC.p=0; DC.band=0;
+  Object.assign(TT, {cfg:main, cfgA:a, dc:!!(c&&c.dc), imgs:[], imgsA:[], ready:false, pos:0, view:0, vel:0, key:'', load:0});
+  cx.clearRect(0,0,cv.width,cv.height); dcRender();
+  if(!main) return;
+  // 72장(시트 6장)을 전부 불러오고 디코딩까지 끝낸 뒤에만 조작 허용 → 드래그 중 깜빡임·빈 화면 없음
+  const jobs = []; [[main,TT.imgs],[a,TT.imgsA]].forEach(([cfg,into])=>{ if(!cfg) return;
+    for(let j=0;j*cfg.per<cfg.count;j++) jobs.push([cfg,into,j]); });
+  let done = 0; TT.load = 0; dcRender();
+  Promise.all(jobs.map(([cfg,into,j]) => new Promise(r => { const im = new Image();
+    im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(()=>{}).then(() => {
+      if(TT.cfg!==main || TT.cfgA!==a) return r();
+      for(let n=0;n<cfg.per;n++){ const i=j*cfg.per+n; if(i<cfg.count) into[i]={im, sx:(n%cfg.cols)*cfg.cell, sy:Math.floor(n/cfg.cols)*cfg.cell, s:cfg.cell}; }
+      done++; TT.load = done/jobs.length; dcRender(); r(); }); };
+    im.onerror = () => { done++; TT.load = done/jobs.length; dcRender(); r(); };
+    im.src = cfg.sheet.replace('{j}', j); })))
+  .then(() => { if(TT.cfg!==main || TT.cfgA!==a) return; TT.ready = TT.imgs.length>0; TT.key=''; ttDraw(); ttShow(); dcRender(); });
+}
+function ttOn(){ return TT.ready && (st.mode==='full' || (st.mode==='change' && DESSERTS[st.dessert].after)); }
+function ttShow(){ const on = ttOn(); cv.style.opacity = on ? 1 : 0; if(st.mode!=='section') pvA.style.opacity = on ? 0 : 1; }
+function nearestF(i){ for(let n=0;n<TT.cfg.count;n++){ const k=wrapF(i+n); if(TT.imgs[k]) return k; } return -1; }
+function ttBlit(f){ if(f.im) cx.drawImage(f.im, f.sx, f.sy, f.s, f.s, 0, 0, cv.width, cv.height); else cx.drawImage(f,0,0,cv.width,cv.height); }
+function ttDraw(){
+  if(!TT.ready) return;
+  if(TT.dc){   // 드래그 변화: 보간 없이 가장 가까운 한 장
+    const f = Math.round(DC.p*(TT.cfg.count-1)), al = TT.cfgA ? easeIOQ(DC.p) : 0;
+    const key = 'dc'+f+':'+al.toFixed(3); if(key===TT.key) return; TT.key = key;
+    cx.clearRect(0,0,cv.width,cv.height); cx.globalAlpha = 1; ttBlit(TT.imgs[f]);
+    if(TT.cfgA && al>0.001 && TT.imgsA[f]){ cx.globalAlpha = al; ttBlit(TT.imgsA[f]); cx.globalAlpha = 1; }
+    return;
+  }
+  const base = Math.floor(TT.view), t = TT.view - base, a = nearestF(base), b = (TT.cfg.clamp && base+1>TT.cfg.count-1) ? -1 : nearestF(base+1);
+  if(a<0) return;
+  const key = a+':'+b+':'+Math.round(t*20); if(key===TT.key) return; TT.key = key;
+  cx.clearRect(0,0,cv.width,cv.height); cx.globalAlpha = 1; ttBlit(TT.imgs[a]);
+  if(b>=0 && b!==a && t>.02){ cx.globalAlpha = t; ttBlit(TT.imgs[b]); cx.globalAlpha = 1; }
+}
+// 진행 바·상태 글자·불러오는 중 표시 + 고무줄 이동
+function dcRender(){
+  const box = $('#dcUi'); if(!box) return;
+  const show = cur==='preview' && st.mode==='full' && !st.panel && !!TT.cfg;
+  box.classList.toggle('show', show);
+  cv.style.transform = `translateX(calc(-50% + ${DC.band.toFixed(2)}px))`;
+  if(!TT.ready){ $('#dcLbl').textContent = `이미지 불러오는 중 ${Math.round(TT.load*100)}%`; $('#dcFill').style.width = (TT.load*100)+'%'; box.classList.add('loading'); return; }
+  box.classList.remove('loading');
+  const p = DC.p; $('#dcFill').style.width = (p*100)+'%';
+  $('#dcLbl').textContent = p<.02 ? '변화 전' : p<.999 ? `변화 중 ${Math.round(p*100)}%` : '변화 후';
+}
+function dcSet(p, band){ DC.p = Math.max(0, Math.min(1, p)); DC.band = band||0; ttDraw(); dcRender(); }
+function dcCancel(){ cancelAnimationFrame(DC.raf); DC.raf = 0; }
+function dcRelease(){
+  DC.drag = false; DC.pid = null; dcCancel();
+  const p0 = DC.p, b0 = DC.band;
+  if(reduceMotion.matches || (p0===0 && b0===0)){ dcSet(0,0); return; }
+  const t0 = performance.now();
+  const step = now => { const t = Math.min(1,(now-t0)/DC.RET_MS), k = Math.pow(1-t,3);   // ease-out cubic: 남은 비율 (1−t)³
+    if(t<1){ dcSet(p0*k, b0*k); DC.raf = requestAnimationFrame(step); } else { DC.raf = 0; dcSet(0,0); } };
+  DC.raf = requestAnimationFrame(step);
+}
+function dcGrab(x){ dcCancel(); DC.drag = true; DC.x0 = x - DC.p*dcMaxDist(); }   // 되돌아가는 중이면 그 자리에서 이어 잡기
+function dcMove(x){ const dx = x - DC.x0;
+  if(dx>=0) dcSet(Math.min(1, dx/dcMaxDist()), 0);
+  else dcSet(0, -DC.BAND_MAX*(1-Math.exp(dx/DC.BAND_K)));   // 왼쪽: 변화 없이 고무줄처럼 최대 18px
+}
+const dcActive = () => cur==='preview' && TT.dc && st.mode==='full' && !st.panel;
+
+window.__mellic = { TT, st, DC, open:(s,d)=>{ st.story=s; DESSERTS=DESSERT_SETS[s]; st.dessert=d; st.mode='full'; st.panel=false; go('preview'); } };   // 디버그·테스트용
+let prevT = performance.now();
+(function loop(now){
+  now = now || performance.now(); const dt = Math.min(50, now-prevT); prevT = now;
+  if(cur==='preview' && TT.ready && !TT.dc){   // 변화 보기(도윤): 손으로 돌리기 + 관성
+    if(!TT.drag && Math.abs(TT.vel)>0.00005){ TT.pos += TT.vel*dt; TT.vel *= Math.exp(-dt/520); }
+    if(TT.cfg.clamp){ const mx=TT.cfg.count-1; if(TT.pos<0||TT.pos>mx){ TT.pos=Math.max(0,Math.min(mx,TT.pos)); TT.vel=0; } }
+    TT.view += (TT.pos-TT.view)*(1-Math.exp(-dt/70));
+    ttDraw();
+  }
+  requestAnimationFrame(loop);
+})();
+
+let tilt = {ry:0, rx:0, z:1}, ptrs = new Map(), pinch0 = null, last = null;
+function applyTilt(anim){ pvIn.style.transition = anim ? 'transform .6s cubic-bezier(.22,.8,.24,1)' : 'none';
+  pvIn.style.transform = `perspective(1400px) rotateY(${tilt.ry}deg) rotateX(${tilt.rx}deg) scale(${tilt.z})`; }
+function resetTilt(){ tilt = {ry:0, rx:0, z:1}; applyTilt(true); }
+pv.addEventListener('pointerdown', e => {
+  if(st.mode==='change'){ st.guided.change=true; $('#gTap').classList.add('hide'); $('#flavor').classList.remove('hide');
+    flavorStep = (flavorStep+1) % INFO.flow.length; renderFlavor();
+    tilt.z = 1.04; applyTilt(true); setTimeout(()=>{tilt.z=1;applyTilt(true)},220); return; }
+  if(dcActive() && !TT.ready) return;   // 불러오는 동안은 조작 막기
+  if(st.mode==='full' && !st.guided.full){ st.guided.full=true; $('#gSwipe').classList.add('hide'); }
+  pv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch0={d:Math.hypot(a.x-b.x,a.y-b.y), z:tilt.z}; if(DC.drag) dcRelease(); TT.drag=false; }
+  else if(dcActive()){ DC.pid = e.pointerId; dcGrab(stageX(e)); }
+  else if(ttOn()){ TT.drag=true; TT.vel=0; TT.samples=[[performance.now(),TT.pos]]; }
+  last = {x:e.clientX, y:e.clientY};
+});
+pv.addEventListener('pointermove', e => {
+  if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2 && pinch0){ const [a,b]=[...ptrs.values()]; tilt.z=Math.max(.8,Math.min(2.2,pinch0.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch0.d)); applyTilt(false); return; }
+  if(DC.drag && e.pointerId===DC.pid){ dcMove(stageX(e)); return; }
+  const dx=(e.clientX-last.x)/scale, dy=(e.clientY-last.y)/scale; last={x:e.clientX,y:e.clientY};
+  if(TT.drag){ TT.pos += dx/PX_PER_FRAME; const now=performance.now(); TT.samples.push([now,TT.pos]);
+    while(TT.samples.length>2 && now-TT.samples[0][0]>120) TT.samples.shift(); return; }
+  if(TT.dc && st.mode==='full') return;   // 드래그 변화 화면에서는 기울이기 없음
+  tilt.ry=Math.max(-40,Math.min(40,tilt.ry+dx*.25)); tilt.rx=Math.max(-18,Math.min(18,tilt.rx-dy*.15)); applyTilt(false);
+});
+const up = e => {
+  if(!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); if(ptrs.size<2) pinch0=null;
+  if(DC.drag && e.pointerId===DC.pid) dcRelease();   // 손을 뗌 → 되돌아가기
+  if(TT.drag && ptrs.size===0){ TT.drag=false;
+    const now=performance.now(), sm=TT.samples.filter(x=>now-x[0]<120);
+    if(sm.length>1){ const dt=sm[sm.length-1][0]-sm[0][0]; if(dt>0 && now-sm[sm.length-1][0]<60) TT.vel=(sm[sm.length-1][1]-sm[0][1])/dt; }
+    TT.vel=Math.max(-0.09,Math.min(0.09,TT.vel)); }
+  if(ptrs.size===0 && !ttOn()){ tilt.ry=0; tilt.rx=0; applyTilt(true); }
+};
+pv.addEventListener('pointerup', up); pv.addEventListener('pointercancel', up); pv.addEventListener('lostpointercapture', up);
+// 테스트용 키보드: → 누르고 있으면 반복마다 p += 0.02, 떼면 되돌아가기
+addEventListener('keydown', e => { if(e.key!=='ArrowRight' || !dcActive() || !TT.ready) return; e.preventDefault();
+  dcCancel(); DC.drag = true; dcSet(DC.p + .02, 0); });
+addEventListener('keyup', e => { if(e.key==='ArrowRight' && DC.drag && DC.pid===null && dcActive()) dcRelease(); });
+let lastTap=0; pv.addEventListener('pointerup', () => { const n=Date.now(); if(n-lastTap<300) resetTilt(); lastTap=n; });
+
+/* 공통: 좌우 스와이프 감지 */
+function swipe(el, cb){ let sx=null, sy=0;
+  el.addEventListener('pointerdown', e=>{ sx=e.clientX; sy=e.clientY; });
+  el.addEventListener('pointerup', e=>{ if(sx===null) return; const dx=(e.clientX-sx)/scale, dy=(e.clientY-sy)/scale; sx=null;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) cb(dx); }); }
+
+/* 전시용: 2분 동안 아무 터치가 없으면 처음 화면으로 */
+let idle; const poke = () => { clearTimeout(idle); idle = setTimeout(()=>{ if(cur!=='start') go('start'); }, IDLE_MS); };
+['pointerdown','keydown'].forEach(t=>addEventListener(t, poke, {passive:true})); poke();
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+
+/* 개발용 화면 바로가기: 왼쪽 위 모서리 길게 누르기 또는 숫자키 */
+const SCREENS = [['start','00 시작'],['story','01 스토리 선택'],['detail','02 이야기 이해'],['archive','03 디저트 아카이브'],['adetail','04 아카이브 상세'],['loading','05 로딩'],['reveal','06 디저트 등장'],['preview','08 디저트 프리뷰'],['done','99 완료']];
+$('#devList').innerHTML = SCREENS.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+$('#devList').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; $('#dev').classList.remove('on'); go(b.dataset.k); });
+$('#dev').addEventListener('click', e => { if(e.target.id==='dev') $('#dev').classList.remove('on'); });
+let hold; $('#devHot').addEventListener('pointerdown', ()=>{ hold=setTimeout(()=>$('#dev').classList.add('on'), 1000); });
+['pointerup','pointerleave','pointercancel'].forEach(t=>$('#devHot').addEventListener(t, ()=>clearTimeout(hold)));
+addEventListener('keydown', e => { const i=+e.key; if(e.key>='0'&&e.key<='8') go(SCREENS[i][0]); if(e.key==='Escape') $('#dev').classList.toggle('on'); });
+if(/^#[a-z]+$/.test(location.hash) && SCREENS.some(s=>'#'+s[0]===location.hash)) go(location.hash.slice(1));
+}
+</script>
+<script type="module">
+import { mountPrinter } from './js/printer-36390.js';
+const el = document.getElementById('ldObj');
+const isLoading = () => document.getElementById('s-loading').classList.contains('on');
+mountPrinter(el, isLoading);
+</script>
+<!-- 오프라인 저장: 처음 한 번 열면 전시 파일 전체를 기기에 저장 (sw.js). 저장되는 동안만 왼쪽 아래에 진행률 표시 -->
+<div id="offl" aria-live="polite"></div>
+<style>
+#offl{position:fixed;left:16px;bottom:16px;z-index:999;padding:8px 14px;border-radius:999px;background:rgba(53,37,13,.88);color:#fffdd6;
+  font:500 13px/18px Pretendard,-apple-system,sans-serif;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}
+#offl.on{opacity:1;transform:none}
+</style>
+<script>
+(function(){
+  if(!('serviceWorker' in navigator) || location.protocol==='file:') return;
+  const box=document.getElementById('offl'); let hideT;
+  const show=(t,ms)=>{ box.textContent=t; box.classList.add('on'); clearTimeout(hideT); if(ms) hideT=setTimeout(()=>box.classList.remove('on'),ms); };
+  navigator.serviceWorker.addEventListener('message',e=>{ const d=e.data||{}; if(d.type!=='mellic-cache') return;
+    if(d.ready || d.done>=d.total){ if(box.classList.contains('on')) show('오프라인 준비 완료 — 이제 인터넷 없이 실행돼요',4000); }
+    else show(`오프라인 저장 중 ${Math.round(d.done/d.total*100)}% · 창을 닫지 마세요`); });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
+</script>
+</body>
+</html>
