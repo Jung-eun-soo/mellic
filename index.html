@@ -1714,7 +1714,14 @@ mountPrinter(el, isLoading);
   navigator.serviceWorker.addEventListener('message',e=>{ const d=e.data||{}; if(d.type!=='mellic-cache') return;
     if(d.ready || d.done>=d.total){ if(box.classList.contains('on')) show('오프라인 준비 완료 — 이제 인터넷 없이 실행돼요',4000); }
     else show(`오프라인 저장 중 ${Math.round(d.done/d.total*100)}% · 창을 닫지 마세요`); });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  // 새 버전이 저장되면: 아무도 안 쓰는 첫 화면일 때 자동으로 새로고침해서 바로 반영
+  let hadCtl=!!navigator.serviceWorker.controller, pending=false;
+  const onStart=()=>{ const s=document.querySelector('.scr.on'); return !s || s.dataset.s==='start'; };
+  const tryReload=()=>{ if(pending && onStart()) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadCtl){ hadCtl=true; return; } pending=true; tryReload(); });
+  setInterval(tryReload, 5000);
+  // 켜 둔 채로 있어도 30분마다 새 버전 확인
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>setInterval(()=>r.update().catch(()=>{}),30*60*1000)).catch(()=>{}));
 })();
 </script>
 </body>
