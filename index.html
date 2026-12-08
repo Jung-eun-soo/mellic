@@ -28,7 +28,9 @@ LAYOUT: Figma 좌표(px)를 그대로 쓰는 절대 배치 + 화면 전환/상�
   --base:#faf9f7;--card:#eee;--raised:#fff;--ink:#2d2c2e;--ink-3:#8c8c8c;--inverse:#faf9f7;
   --border:#d9d9d9;--border-subtle:#e5e5e3;--border-strong:#bfbfbf;--ease:cubic-bezier(.22,.8,.24,1)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--base);overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;background:var(--base);overscroll-behavior:none;transition:background-color .45s}
+/* 아이패드에서 화면을 끌어도 페이지 전체가 튕기며 가장자리가 보이지 않게 고정 */
+body{position:fixed;inset:0}
 body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--ink);word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 img{display:block;-webkit-user-drag:none;pointer-events:none}
@@ -401,7 +403,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 #flavor span{padding:8px 18px;border-radius:50px;background:var(--card);font-size:18px;line-height:28px;transition:all .35s var(--ease)}
 #flavor span.on{background:var(--surface-accent);color:var(--olive-ink);font-weight:600}
 /* 99 done */
-#s-done{cursor:pointer;background:#e83e24}
+#s-done{cursor:pointer;background:#f84d23}
 #s-done .dTxt{position:absolute;left:0;width:1366px;text-align:center;margin:0;color:#faf9f7;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.22px;pointer-events:none}
 #s-done .bg{position:absolute;inset:0;width:1366px;height:1024px;object-fit:cover;pointer-events:none}
 #s-done .logo{left:369px;top:631.5px;width:628px;height:163px}
@@ -790,8 +792,14 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const stage = $('#stage');
 let scale = 1;
 /* 화면 비율이 거의 같으면(아이패드 4:3) 가장자리까지 꽉 채움 — 넘치는 건 1px 남짓. 비율이 많이 다르면 전체가 보이게 맞춤 */
+/* 화면 바깥(남는 가장자리) 색을 지금 화면의 배경색과 같게 — 기기 비율이 달라 여백이 생겨도 테두리처럼 보이지 않게 */
+const syncEdge = () => { const on=document.querySelector('.scr.on'); let c=on?getComputedStyle(on).backgroundColor:'';
+  if(!c || c==='transparent' || c==='rgba(0, 0, 0, 0)') c=getComputedStyle(stage).backgroundColor;
+  document.documentElement.style.backgroundColor=c; document.body.style.backgroundColor=c; };
+new MutationObserver(ms=>{ if(ms.some(m=>m.target.classList&&m.target.classList.contains('scr'))) syncEdge(); }).observe(stage,{subtree:true,attributes:true,attributeFilter:['class']});
+requestAnimationFrame(syncEdge);
 const fit = () => { const sx=innerWidth/1366, sy=innerHeight/1024, r=Math.max(sx,sy)/Math.min(sx,sy);
-  scale = r<1.015 ? Math.max(sx,sy) : Math.min(sx,sy); stage.style.transform = `translate(-50%,-50%) scale(${scale})`; };
+  scale = r<1.015 ? Math.max(sx,sy)*1.004 : Math.min(sx,sy); stage.style.transform = `translate(-50%,-50%) scale(${scale})`; };
 addEventListener('resize', fit); fit();
 
 const st = { story:3, focus:null, dessert:1, mode:'full', panel:false, archive:2, timers:[] };
