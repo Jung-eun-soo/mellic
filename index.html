@@ -106,6 +106,9 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .dt-title{left:116px;top:72px;font-size:36px;line-height:48px;font-weight:600;letter-spacing:-.36px;color:#2d2c2e;white-space:nowrap}
 #s-detail #dWho .avatar{width:65px;height:65px}
 #s-detail #dWho{gap:19px}
+#dEmo .emo{padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .25s,box-shadow .25s,transform .15s}
+#dEmo .emo:active{transform:scale(.97)}
+#dEmo .emo.on{background:#6c6308;box-shadow:inset 0 0 0 3px #fffff6}
 #dEmo .emo{position:absolute;top:809px;height:139px;border-radius:25px;background:#83780f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fffff6;font-size:18px;line-height:30px;font-weight:600;letter-spacing:-.18px}
 #dRep{position:absolute;left:863px;top:269px;width:450px;height:591px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y;
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);transition:-webkit-mask-image .3s}
@@ -186,6 +189,13 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
   45%{box-shadow:0 0 0 16px rgba(162,149,17,0),0 0 28px 10px rgba(212,196,40,.55);scale:1.07}
   100%{box-shadow:0 0 0 16px rgba(162,149,17,0),0 0 10px 2px rgba(162,149,17,.35);scale:1}}
 #inBub.nudge{overflow:visible}
+/* 구조 알아보기 (Figma 1131:2587): 주황 채움 + 흰 글자. 5초 동안 아무 터치가 없으면 은은하게 반짝임 */
+#bAnalyze{background:#f94d21;color:#faf9f7}
+@keyframes anGlow{0%{box-shadow:0 0 0 0 rgba(249,77,33,.5),0 0 10px 2px rgba(255,140,90,.35);scale:1}
+  45%{box-shadow:0 0 0 14px rgba(249,77,33,0),0 0 30px 10px rgba(255,150,100,.6);scale:1.06}
+  100%{box-shadow:0 0 0 14px rgba(249,77,33,0),0 0 10px 2px rgba(255,140,90,.35);scale:1}}
+#bAnalyze.glow{animation:anGlow 1.8s cubic-bezier(.3,0,.2,1) infinite}
+@media (prefers-reduced-motion:reduce){#bAnalyze.glow{animation:none;box-shadow:0 0 0 6px rgba(249,77,33,.3),0 0 24px 6px rgba(255,150,100,.45)}}
 #inBub.nudge #inGo{animation:goGlow 1.8s cubic-bezier(.3,0,.2,1) infinite}
 @media (prefers-reduced-motion:reduce){#inBub.nudge #inGo{animation:none;box-shadow:0 0 0 6px rgba(162,149,17,.35),0 0 24px 6px rgba(255,236,140,.45)}}
 /* → 버튼이 옆으로 늘어나 '생각하는 중' 알약이 됨 (영상2) */
@@ -392,6 +402,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 #flavor span.on{background:var(--surface-accent);color:var(--olive-ink);font-weight:600}
 /* 99 done */
 #s-done{cursor:pointer;background:#e83e24}
+#s-done .dTxt{position:absolute;left:0;width:1366px;text-align:center;margin:0;color:#faf9f7;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.22px;pointer-events:none}
 #s-done .bg{position:absolute;inset:0;width:1366px;height:1024px;object-fit:cover;pointer-events:none}
 #s-done .logo{left:369px;top:631.5px;width:628px;height:163px}
 /* dev menu */
@@ -566,7 +577,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
   </div>
 
   <button class="abs back press" style="left:52px;top:70px" data-go="reveal"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2d2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3 7 14l11 11"/></svg><span class="h1">Dessert Preview</span></button>
-  <button class="lbtn fill press" id="bAnalyze" style="right:242px"><span>구조 알아보기</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#2d2c2e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13 13 5M6.5 5H13v6.5"/></svg></button>
+  <button class="lbtn press" id="bAnalyze" style="right:252px"><span>구조 알아보기</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M14.344 4.5V11.8125C14.344 12.0363 14.2551 12.2509 14.0968 12.4091C13.9386 12.5674 13.724 12.6562 13.5002 12.6562C13.2764 12.6562 13.0618 12.5674 12.9036 12.4091C12.7454 12.2509 12.6565 12.0363 12.6565 11.8125V6.53906L5.09717 14.097C4.93866 14.2555 4.72368 14.3445 4.49951 14.3445C4.27535 14.3445 4.06036 14.2555 3.90185 14.097C3.74335 13.9384 3.6543 13.7235 3.6543 13.4993C3.6543 13.2751 3.74335 13.0601 3.90185 12.9016L11.4612 5.34375H6.18771C5.96394 5.34375 5.74933 5.25486 5.59109 5.09662C5.43286 4.93839 5.34396 4.72378 5.34396 4.5C5.34396 4.27622 5.43286 4.06161 5.59109 3.90338C5.74933 3.74514 5.96394 3.65625 6.18771 3.65625H13.5002C13.724 3.65625 13.9386 3.74514 14.0968 3.90338C14.2551 4.06161 14.344 4.27622 14.344 4.5Z" fill="#FAF9F7"/></svg></button>
   <button class="lbtn fill press hide" id="bClose" style="left:1225px"><span>닫기</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#2d2c2e" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l8 8M13 5l-8 8"/></svg></button>
   <button class="lbtn line press" id="bDone" style="left:1136px" data-go="done"><span>이 디저트로 결정</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#2d2c2e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 7 13l7.5-8"/></svg></button>
   <div class="abs" id="seg"><span class="ind" id="segInd"></span>
@@ -592,6 +603,8 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 <section class="scr" id="s-done" data-s="done">
   <!-- 마지막 장면 영상 (로고 포함, 무음 반복) -->
   <video class="bg" id="doneVid" src="media/done-cube.mp4" poster="assets/done-cube-poster.jpg" muted loop playsinline preload="auto" disablepictureinpicture></video>
+  <p class="dTxt" style="top:69px">이용해주셔서 감사합니다!</p>
+  <p class="dTxt" style="top:812px">잠시 후 처음 화면으로 돌아가요</p>
 </section>
 
 <button id="home" class="off" aria-label="처음으로"><svg width="18" height="18" viewBox="0 0 256 256" fill="#2d2c2e"><path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z"/></svg>처음으로</button>
@@ -622,7 +635,7 @@ const STORIES = [ // 캐러셀 카드(Figma 1030:2710) + 이야기 화면에 쓰
   {photo:'assets/carousel-02.jpg',photos:[1,2,3,4].map(n=>({src:`assets/mt-${n}.jpg`})), // Figma 'MT' 섹션 (1110:266)
    no:'Story 02',meta:'여름, 을왕리',name:'김윤지',call:'윤지',avatar:'assets/profile-02.jpg',age:'20세, 대학생',
    title:'스무 살 첫 MT,\n친구들과 보낸 여름날',quote:'“처음 만났을 때는 어색했던 친구들과 어느새 편하게 장난치고 있었다.”',chips:['설렘','소속감','해방감'],temp:true},
-  {photo:'assets/carousel-03.jpg',photos:[1,2,3,4,5].map(n=>({src:`assets/day-3-${n}.jpg`})),no:'Story 03',meta:'금요일 밤, 한강',name:'서연',call:'서연',age:'29세, 직장인',
+  {photo:'assets/carousel-03.jpg',photos:[1,2,3,4,5].map(n=>({src:`assets/day-3-${n}.jpg`})),no:'Story 03',meta:'금요일 밤, 한강',name:'서연',call:'서연',avatar:'assets/profile-03.jpg',age:'29세, 직장인',
    title:'평범한 금요일,\n뜻밖의 프러포즈를 받은 날',quote:'“트렁크가 열리자 핑크색 장미 사이로 ‘MARRY ME’가 보였다.”',chips:['놀라움','벅찬 감동','고마움'],temp:true},
   {photo:'assets/carousel-04.jpg',photos:['손님을 기다리던 작은 대기실','수많은 얼굴이 서 있던 촬영 배경 앞','이름이 적힌 채 남은 인화 봉투','찾아가지 않은 사진 봉투 속, 23년의 얼굴들','한 장씩 정리해 둔 단골들의 앨범'].map((cap,i)=>({src:`assets/day-4-${i+1}.jpg`,cap})),no:'Story 04',meta:'마지막 날, 사진관',name:'최은정',call:'은정',age:'51세, 사진관 운영자',
    title:'23년간 지켜온\n사진관의 마지막 날',quote:'“평범하게 반복되던 하루하루가 모여 특별한 시간이 되었다.”',chips:['아쉬움','뿌듯함','소중한 일상'],
@@ -664,6 +677,15 @@ const INTRO = [
   {photo:null},
   {photo:null}
 ];
+/* 사진 크롭 기준점(세로 %): 세로 사진이 가로 프레임(이야기 사진·대화 배경·썸네일)에 들어갈 때 주인공이 잘리지 않게.
+   0 = 위쪽을 보여줌, 50 = 가운데, 100 = 아래쪽 */
+const FOCUS = {
+  'assets/carousel-01.jpg':60,'assets/carousel-02.jpg':70,'assets/carousel-03.jpg':30,'assets/carousel-04.jpg':40,
+  'assets/day-1-1.jpg':50,'assets/day-1-2.jpg':45,'assets/day-1-3.jpg':55,'assets/day-1-4.jpg':22,'assets/day-1-5.jpg':50,
+  'assets/mt-1.jpg':50,'assets/mt-2.jpg':80,'assets/mt-3.jpg':45,'assets/mt-4.jpg':85,'assets/day-2-1.jpg':62,'assets/day-2-2.jpg':60,
+  'assets/day-3-1.jpg':92,'assets/day-3-2.jpg':76,'assets/day-3-3.jpg':30,'assets/day-3-4.jpg':40,'assets/day-3-5.jpg':45,
+  'assets/day-4-1.jpg':40,'assets/day-4-2.jpg':40,'assets/day-4-3.jpg':50,'assets/day-4-4.jpg':60,'assets/day-4-5.jpg':50 };
+const focusPos = src => `50% ${FOCUS[src] ?? 50}%`;
 const INTRO_MOTION = { expand:900, ease:[.76,0,.24,1], back:700, typeMs:55, thinkMs:1500 }; // 영상1·영상2에서 잰 값
 /* AI × 퍼소나 대화 (Figma 1112:849). ai = Mellic AI(왼쪽), me = 퍼소나(오른쪽). Story 02는 Figma, 나머지는 26졸전 Week9 Text & Emotion 원문 문장으로 구성 */
 const CHATS = [
@@ -761,7 +783,7 @@ const ARCHIVE = { // 그리드 순서(Figma 3줄×4칸)
   dessertT:'봄의 기억을 담은 디저트',
   spec:[['Shape','작은 꽃을 간직한 투명한 입방체로 봄날의 장면을 표현',true],['Texture','서로 다른 물성의 내부층을 조합해 씹는 순서에 따른 감각 변화를 설계',true],['Flavor','꿀의 은은한 단맛에서 유자의 산뜻한 향으로 이어지는 경험 설계',false]]
 };
-const LOADING_MS = 4100, DONE_MS = 7000, IDLE_MS = 120000;
+const LOADING_MS = 4100, DONE_MS = 7000, IDLE_MS = 20000;
 
 /* ================= 엔진 ================= */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -794,7 +816,7 @@ const ENTER = {
   adetail: renderADetail,
   loading(){ st.focus=null; later(()=>go('reveal'), LOADING_MS); },
   reveal(){ renderReveal(st.focus===null); },
-  preview(){ st.mode='full'; st.panel=false; st.guided={}; layoutPreview(); },
+  preview(){ st.mode='full'; st.panel=false; st.guided={}; layoutPreview(); anPoke(); },
   done(){ const v=$('#doneVid'); try{ v.currentTime=0; const p=v.play(); p&&p.catch&&p.catch(()=>{}); }catch(_){} later(()=>go('start'), DONE_MS); }
 };
 
@@ -912,7 +934,7 @@ function renderDetail(){
   $('#dName').textContent = s.name; $('#dAge').textContent = s.age;
   // 사진 아래 감정 카드 3개
   const EX = [[60,242],[320,244],[582,242]];
-  $('#dEmo').innerHTML = s.chips.map((c,i)=>`<div class="emo" style="left:${EX[i][0]}px;width:${EX[i][1]}px">${EMO_ICONS[i]}<span>${c}</span></div>`).join('');
+  $('#dEmo').innerHTML = s.chips.map((c,i)=>`<button class="emo" data-c="${c}" style="left:${EX[i][0]}px;width:${EX[i][1]}px">${EMO_ICONS[i]}<span>${c}</span></button>`).join('');
   // 리포트
   $('#rSum').textContent = R.sum; $('#rTags').innerHTML = R.tags.map(t=>`<span>${t}</span>`).join('');
   $('#rTurn').innerHTML = R.turn.map(t=>t).join('<br>');
@@ -920,8 +942,8 @@ function renderDetail(){
   eaRender(-1, true);
   $('#dRep').scrollTop = 0; $('#dRep').classList.remove('end');
   // 사진 + 한 줄 캡션
-  track.innerHTML = s.photos.map((p,i)=>`<div class="slide${i?'':' cur'}"><img class="inner" src="${p.src}" alt="" draggable="false">${p.cap?`<div class="cap"><div>${p.cap}</div></div>`:''}</div>`).join('');
-  $('#dots').innerHTML = s.photos.length>1 ? s.photos.map((p,i)=>`<button class="${i?'':'on'}" data-i="${i}" aria-label="${i+1}번째 사진"><img src="${p.src}" alt=""></button>`).join('') : '';
+  track.innerHTML = s.photos.map((p,i)=>`<div class="slide${i?'':' cur'}"><img class="inner" src="${p.src}" alt="" draggable="false" style="object-position:${focusPos(p.src)}">${p.cap?`<div class="cap"><div>${p.cap}</div></div>`:''}</div>`).join('');
+  $('#dots').innerHTML = s.photos.length>1 ? s.photos.map((p,i)=>`<button class="${i?'':'on'}" data-i="${i}" aria-label="${i+1}번째 사진"><img src="${p.src}" alt="" style="object-position:${focusPos(p.src)}"></button>`).join('') : '';
   clearTimeout(SS.timer); SS.anims.forEach(a=>{ try{ a.cancel(); }catch(_){} }); SS.anims = []; SS.cur = 0; SS.to = 0; SS.busy = false;
 }
 /* 감정 분석: 칩이나 막대를 누르면 그 감정만 진하게 + 큰 숫자가 그 감정 비율로 바뀜. 다시 누르면 기본(감정 개수) */
@@ -937,10 +959,13 @@ function eaRender(sel, fresh){
   $('#eaBar').classList.toggle('sel', sel>=0);
   $$('#eaBar i').forEach((el,i)=>el.classList.toggle('on', i===sel));
   $$('#eaLg button').forEach((el,i)=>el.classList.toggle('on', i===sel));
+  $$('#dEmo .emo').forEach(el=>el.classList.toggle('on', sel>=0 && el.dataset.c===E[sel][0]));
   const v = sel<0 ? E.length+'가지' : E[sel][1]+'%', l = sel<0 ? '이 기억에 담긴 감정' : E[sel][0];
   const vb = $('#eaVal'); vb.textContent = v; $('#eaLbl').textContent = l;
   if(!fresh && prev!==sel && vb.animate) vb.animate([{filter:'blur(6px)',opacity:.2,transform:'translateY(8px)'},{filter:'blur(0)',opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.7,.2,1)'});
 }
+$('#dEmo').addEventListener('click', e => { const t = e.target.closest('.emo'); if(!t) return; const E = REPORT[st.story].emo;
+  let i = E.findIndex(x=>x[0]===t.dataset.c); if(i<0) i = [...$$('#dEmo .emo')].indexOf(t); if(i<0 || i>=E.length) return; eaRender(eaSel===i ? -1 : i); });
 $('#rEA').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if(!t) return; const i = +t.dataset.i; eaRender(eaSel===i ? -1 : i); });
 $('#dRep').addEventListener('scroll', () => { const r = $('#dRep'); r.classList.toggle('end', r.scrollTop + r.clientHeight >= r.scrollHeight - 4); });
 
@@ -997,7 +1022,7 @@ addEventListener('pointerup', () => $('#dots').classList.remove('tdown'));
 const CARD_RECT = {x:428,y:227,w:510,h:680}, FULL_RECT = {x:41,y:39,w:1284,h:946};
 const inEase = bez(...INTRO_MOTION.ease);
 let flyAnim=0, typeTimer=0;
-function introData(){ const i=st.story, d=INTRO[i]||{}; return { photo:d.photo||STORIES[i].photo, pos:d.pos||'50% 50%', line:d.line||STORIES[i].quote.replace(/[“”]/g,'') }; }
+function introData(){ const i=st.story, d=INTRO[i]||{}; return { photo:d.photo||STORIES[i].photo, pos:d.pos||focusPos(d.photo||STORIES[i].photo), line:d.line||STORIES[i].quote.replace(/[“”]/g,'') }; }
 function fly(from,to,dur,srcA,srcB,posB,scrimFrom,done,posA='50% 50%'){
   cancelAnimationFrame(flyAnim); $('#fly')&&$('#fly').remove();
   const f=document.createElement('div'); f.id='fly';
@@ -1063,7 +1088,7 @@ function startSlides(){
   if(slideTimer) return;
   const first=introData().photo, list=[first, ...DAY_PHOTOS[st.story].filter(p=>p!==first)];
   const box=$('#inSlides'); box.innerHTML=list.map(src=>`<img src="${src}" alt="">`).join('');
-  const imgs=$$('#inSlides img'); imgs[0].style.objectPosition=introData().pos; imgs[0].classList.add('now','on'); slideI=0;
+  const imgs=$$('#inSlides img'); imgs.forEach((im,k)=>im.style.objectPosition=focusPos(list[k])); imgs[0].style.objectPosition=introData().pos; imgs[0].classList.add('now','on'); slideI=0;
   // 블러가 한 번에 풀리지 않게: 지금 배경과 같은 흐림에서 시작해 2.4초 동안 천천히 선명해짐
   const b0=FX.on?(FX.blurNow||0):0;
   box.style.transition='none'; box.style.filter=`blur(${b0}px)`; box.classList.add('pre'); box.offsetHeight;
@@ -1614,7 +1639,7 @@ function dcMove(x){ const dx = x - DC.x0;
 }
 const dcActive = () => cur==='preview' && TT.dc && st.mode==='full' && !st.panel;
 
-window.__mellic = { TT, st, DC, open:(s,d)=>{ st.story=s; DESSERTS=DESSERT_SETS[s]; st.dessert=d; st.mode='full'; st.panel=false; go('preview'); } };   // 디버그·테스트용
+window.__mellic = { TT, st, DC, go, openIntro, cur:()=>cur, open:(s,d)=>{ st.story=s; DESSERTS=DESSERT_SETS[s]; st.dessert=d; st.mode='full'; st.panel=false; go('preview'); } };   // 디버그·테스트용
 let prevT = performance.now();
 (function loop(now){
   now = now || performance.now(); const dt = Math.min(50, now-prevT); prevT = now;
@@ -1676,8 +1701,14 @@ function swipe(el, cb){ let sx=null, sy=0;
   el.addEventListener('pointerup', e=>{ if(sx===null) return; const dx=(e.clientX-sx)/scale, dy=(e.clientY-sy)/scale; sx=null;
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) cb(dx); }); }
 
-/* 전시용: 2분 동안 아무 터치가 없으면 처음 화면으로 */
-let idle; const poke = () => { clearTimeout(idle); idle = setTimeout(()=>{ if(cur!=='start') go('start'); }, IDLE_MS); };
+/* 전시용: 20초 동안 아무 터치가 없으면 처음 화면으로.
+   단, 화면이 스스로 진행 중일 때(대화가 자동으로 이어지는 중·로딩·완료 화면)는 끝날 때까지 기다렸다가 그때부터 20초를 셈 */
+const autoPlaying = () => cur==='loading' || cur==='done' || (cur==='intro' && chatData && chatI < chatData.msgs.length);
+let idle; const poke = () => { clearTimeout(idle); idle = setTimeout(()=>{ if(cur==='start') return; if(autoPlaying()) return poke(); go('start'); }, IDLE_MS); };
+/* 구조 알아보기: 5초 동안 아무 터치가 없으면 반짝임 */
+let anT; const anPoke = () => { const b=$('#bAnalyze'); b.classList.remove('glow'); clearTimeout(anT);
+  anT = setTimeout(()=>{ if(cur==='preview' && !b.classList.contains('hide') && !$('#coach').classList.contains('on')) b.classList.add('glow'); else anPoke(); }, 5000); };
+['pointerdown','keydown'].forEach(t=>addEventListener(t, anPoke, {passive:true}));
 ['pointerdown','keydown'].forEach(t=>addEventListener(t, poke, {passive:true})); poke();
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
