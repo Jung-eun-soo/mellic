@@ -139,7 +139,7 @@ function dispose(o){o.wrap.traverse(x=>{if(x.geometry)x.geometry.dispose()});o.m
 return {build,applyTex,fit,dispose,mul,lerp,lum,sat,applyGrad,readGrad};
 };
 const CFG={"tpl":"printer","pal":["FEFDE5","CDEAF9","C4B34A","F94D21","392A13"],"bands":4,"soft":100,"warp":0,"grain":17,"lightTop":false,"deco":{"straw":false,"garnish":false,"topping":true,"tag":false},"bgMode":"white","bg":"392A13","seed":36390,"cseed":36429,"state":"before","recipe":"heroOrig","view":"all","grad":null,"gradKey":"[\"cube\",36390,36429,[\"FEFDE5\",\"CDEAF9\",\"C4B34A\",\"F94D21\",\"392A13\"],4,\"before\",false,{\"straw\":false,\"garnish\":false,\"topping\":true,\"tag\":false},\"hero\"]","bgHex":"FFFFFF"};
-const VIEW={"rot":[0.1885,0.2245,0],"sway":true,"drag":true};
+const VIEW={"rot":[0.55,0.8,0],"sway":true,"drag":true};
 export function mountPrinter(el, active=()=>true){
   if(!el)return;const E=makeEngine(T),EXT=1.9;let R;
   try{R=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){return}
@@ -154,7 +154,22 @@ export function mountPrinter(el, active=()=>true){
     c.addEventListener('pointerdown',e=>{p={x:e.clientX,y:e.clientY,dx,dy};c.setPointerCapture(e.pointerId)});
     c.addEventListener('pointermove',e=>{if(p){dx=p.dx+(e.clientX-p.x)*.01;dy=p.dy+(e.clientY-p.y)*.01}});
     const up=()=>{p=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
-  const t0=performance.now();
-  (function loop(t){requestAnimationFrame(loop);if(!vis||!active())return;const s=VIEW.sway&&!still?Math.sin((t-t0)/1000*.6)*.28:0;
-    o.wrap.rotation.set(VIEW.rot[0]+dy,VIEW.rot[1]+dx+s,VIEW.rot[2]);R.render(sc,cam)})(t0);
+  /* 로딩 화면이 열릴 때마다 시점이 한 바퀴(360°) 돈다.
+     회전하는 동안 어느 각도에서도 화면 밖으로 나가지 않게, 모든 각도 중 가장 큰 크기에 맞춰 축소하고
+     각도마다 중심을 다시 맞춰 제자리에서 도는 것처럼 보이게 한다. */
+  const SPIN={delay:250,dur:3500},N=72,ctr=[];
+  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  {const w=o.wrap;let sMin=Infinity;const b=new T.Box3(),v=new T.Vector3();
+   w.scale.setScalar(1);w.position.set(0,0,0);
+   for(let k=0;k<N;k++){w.rotation.set(VIEW.rot[0],VIEW.rot[1]+k/N*Math.PI*2,VIEW.rot[2]);w.updateMatrixWorld(true);
+     b.setFromObject(w);const sz=b.getSize(v);sMin=Math.min(sMin,EXT*2*.78/sz.y,EXT*2*.78/sz.x);ctr.push(b.getCenter(new T.Vector3()))}
+   w.scale.setScalar(sMin);ctr.forEach(c=>c.multiplyScalar(sMin))}
+  const center=a=>{const f=((a/(Math.PI*2))%1+1)%1*N,i=Math.floor(f)%N,j=(i+1)%N,u=f-Math.floor(f);
+    return [ctr[i].x+(ctr[j].x-ctr[i].x)*u, ctr[i].y+(ctr[j].y-ctr[i].y)*u]};
+  const t0=performance.now();let was=false,ts=0;
+  (function loop(t){requestAnimationFrame(loop);const on=active();if(on&&!was){ts=t;dx=0;dy=0}was=on;if(!vis||!on)return;
+    const k=still?1:Math.min(1,Math.max(0,(t-ts-SPIN.delay)/SPIN.dur)),spin=ease(k)*Math.PI*2;
+    const s=VIEW.sway&&!still&&k>=1?Math.sin((t-ts-SPIN.delay-SPIN.dur)/1000*.6)*.28:0;
+    const yaw=VIEW.rot[1]+dx+s+spin;o.wrap.rotation.set(VIEW.rot[0]+dy,yaw,VIEW.rot[2]);
+    const c=center(yaw-VIEW.rot[1]);o.wrap.position.set(-c[0],-c[1],0);R.render(sc,cam)})(t0);
 }
