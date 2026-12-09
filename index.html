@@ -561,7 +561,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 
 <!-- 08. 디저트 프리뷰 -->
 <section class="scr" id="s-preview" data-s="preview">
-  <div id="pv"><div id="pvIn"><canvas id="pvCv" width="900" height="900"></canvas><img id="pvA" alt=""><img id="pvB" alt="" style="opacity:0"></div><div id="dcUi"><span id="dcLbl">변화</span><span class="bar"><i id="dcFill"></i></span></div></div>
+  <div id="pv"><div id="pvIn"><canvas id="pvCv" width="900" height="900"></canvas><img id="pvA" alt=""><img id="pvB" alt="" style="opacity:0"></div><div id="dcUi"><span id="dcLbl">변화 0%</span><span class="bar"><i id="dcFill"></i></span></div></div>
   <div class="guide" id="gSwipe" style="left:0;right:0;top:416px">
     <span class="trk"></span>
     <div class="ib"><svg width="44" height="44" viewBox="0 0 256 256" fill="#2d2c2e"><g transform="translate(256 0) scale(-1 1)"><path d="M256,56a12,12,0,0,1-12,12H201l11.51,11.51a12,12,0,1,1-17,17l-32-32a12,12,0,0,1,0-17l32-32a12,12,0,1,1,17,17L201,44h43A12,12,0,0,1,256,56Zm-68,60a31.860,31.860,0,0,0-11.22,2A32,32,0,0,0,140,101V76a32,32,0,0,0-64,0v66.83A32,32,0,0,0,24.28,180l.12.2,25.31,42A12,12,0,0,0,70.27,209.8L45,167.92A8,8,0,0,1,58.92,160l.21.34,18.68,30A12,12,0,0,0,100,184V76a8,8,0,0,1,16,0v68a12,12,0,0,0,24,0V132a8,8,0,0,1,16,0v20a12,12,0,0,0,24,0v-4a8,8,0,0,1,16,0v36c0,11.080-1.28,21.67-3.42,28.32a12,12,0,1,0,22.84,7.36c3-9.16,4.58-21.83,4.58-35.68V148A32,32,0,0,0,188,116Z"/></g></svg></div>
@@ -1640,7 +1640,7 @@ function dcRender(){
   if(!TT.ready){ $('#dcLbl').textContent = `이미지 불러오는 중 ${Math.round(TT.load*100)}%`; $('#dcFill').style.width = (TT.load*100)+'%'; box.classList.add('loading'); return; }
   box.classList.remove('loading');
   const p = DC.p; $('#dcFill').style.width = (p*100)+'%';
-  $('#dcLbl').textContent = '변화';
+  $('#dcLbl').textContent = `변화 ${Math.round(p*100)}%`;
 }
 function dcSet(p, band){ DC.p = Math.max(0, Math.min(1, p)); DC.band = band||0; ttDraw(); dcRender(); }
 function dcCancel(){ cancelAnimationFrame(DC.raf); DC.raf = 0; }
