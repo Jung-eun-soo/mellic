@@ -192,13 +192,13 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
   100%{box-shadow:0 0 0 16px rgba(162,149,17,0),0 0 10px 2px rgba(162,149,17,.35);scale:1}}
 #inBub.nudge{overflow:visible}
 /* 구조 알아보기 (Figma 1131:2587): 주황 채움 + 흰 글자. 5초 동안 아무 터치가 없으면 은은하게 반짝임 */
-#bAnalyze{background:#f94d21;color:#faf9f7;top:auto;bottom:52px;left:50%;transform:translateX(-50%)}   /* 하단 가운데 */
+#bAnalyze{background:#a29511;color:#faf9f7;top:auto;bottom:52px;left:50%;transform:translateX(-50%)}   /* 하단 가운데 */
 #bAnalyze.press:active{transform:translateX(-50%) scale(.97)}
-@keyframes anGlow{0%{box-shadow:0 0 0 0 rgba(249,77,33,.5),0 0 10px 2px rgba(255,140,90,.35);scale:1}
-  45%{box-shadow:0 0 0 14px rgba(249,77,33,0),0 0 30px 10px rgba(255,150,100,.6);scale:1.06}
-  100%{box-shadow:0 0 0 14px rgba(249,77,33,0),0 0 10px 2px rgba(255,140,90,.35);scale:1}}
+@keyframes anGlow{0%{box-shadow:0 0 0 0 rgba(162,149,17,.5),0 0 10px 2px rgba(196,179,74,.35);scale:1}
+  45%{box-shadow:0 0 0 14px rgba(162,149,17,0),0 0 30px 10px rgba(196,179,74,.6);scale:1.06}
+  100%{box-shadow:0 0 0 14px rgba(162,149,17,0),0 0 10px 2px rgba(196,179,74,.35);scale:1}}
 #bAnalyze.glow{animation:anGlow 1.8s cubic-bezier(.3,0,.2,1) infinite}
-@media (prefers-reduced-motion:reduce){#bAnalyze.glow{animation:none;box-shadow:0 0 0 6px rgba(249,77,33,.3),0 0 24px 6px rgba(255,150,100,.45)}}
+@media (prefers-reduced-motion:reduce){#bAnalyze.glow{animation:none;box-shadow:0 0 0 6px rgba(162,149,17,.3),0 0 24px 6px rgba(196,179,74,.45)}}
 #inBub.nudge #inGo{animation:goGlow 1.8s cubic-bezier(.3,0,.2,1) infinite}
 @media (prefers-reduced-motion:reduce){#inBub.nudge #inGo{animation:none;box-shadow:0 0 0 6px rgba(162,149,17,.35),0 0 24px 6px rgba(255,236,140,.45)}}
 /* → 버튼이 옆으로 늘어나 '생각하는 중' 알약이 됨 (영상2) */
