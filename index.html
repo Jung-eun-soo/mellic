@@ -384,9 +384,20 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 #dcUi .bar{width:180px;height:4px;border-radius:2px;background:#e7e2d8;overflow:hidden}
 #dcFill{display:block;height:100%;width:0;background:#a29511}
 #dcUi.loading #dcFill{background:#bdb7ad;transition:width .2s}
-#gSwipe svg{animation:nudge 1.6s ease-in-out infinite}
+/* 끌기 가이드: 손가락이 화면을 누르고 → 오른쪽으로 끌고 → 떼는 동작을 반복 */
+#gSwipe .ib{animation:swipeDemo 2.4s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes swipeDemo{0%{transform:translateX(-150px) scale(1);opacity:0}
+  10%{transform:translateX(-150px) scale(1);opacity:1}
+  18%{transform:translateX(-150px) scale(.9);opacity:1}
+  68%{transform:translateX(150px) scale(.9);opacity:1}
+  78%{transform:translateX(150px) scale(1);opacity:0}
+  100%{transform:translateX(150px) scale(1);opacity:0}}
+#gSwipe .trk{position:absolute;top:43px;left:50%;width:300px;height:3px;margin-left:-150px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(45,44,46,0),rgba(45,44,46,.22));transform-origin:left center;animation:swipeTrk 2.4s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes swipeTrk{0%,18%{transform:scaleX(0);opacity:1}68%{transform:scaleX(1);opacity:1}78%,100%{transform:scaleX(1);opacity:0}}
+#gSwipe{isolation:isolate}#gSwipe .ib{position:relative;z-index:1}
 @keyframes nudge{0%,100%{transform:translateX(-6px)}55%{transform:translateX(8px)}}   /* 오른쪽으로 미는 느낌 */
-@media (prefers-reduced-motion:reduce){#gSwipe svg{animation:none}}
+@media (prefers-reduced-motion:reduce){#gSwipe .ib,#gSwipe .trk{animation:none}}
 .guide{position:absolute;display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none;transition:opacity .4s}
 .guide .ib{width:88px;height:88px;border-radius:44px;background:rgba(250,249,247,.7);display:grid;place-items:center;box-shadow:3px 4px 54px rgba(162,149,17,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #seg{display:none!important;left:494px;top:911px;gap:4px;padding:4px;background:var(--raised);border:1px solid var(--border-subtle);border-radius:999px}
@@ -551,6 +562,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 <section class="scr" id="s-preview" data-s="preview">
   <div id="pv"><div id="pvIn"><canvas id="pvCv" width="900" height="900"></canvas><img id="pvA" alt=""><img id="pvB" alt="" style="opacity:0"></div><div id="dcUi"><span id="dcLbl">변화 전</span><span class="bar"><i id="dcFill"></i></span></div></div>
   <div class="guide" id="gSwipe" style="left:0;right:0;top:416px">
+    <span class="trk"></span>
     <div class="ib"><svg width="44" height="44" viewBox="0 0 256 256" fill="#2d2c2e"><g transform="translate(256 0) scale(-1 1)"><path d="M256,56a12,12,0,0,1-12,12H201l11.51,11.51a12,12,0,1,1-17,17l-32-32a12,12,0,0,1,0-17l32-32a12,12,0,1,1,17,17L201,44h43A12,12,0,0,1,256,56Zm-68,60a31.860,31.860,0,0,0-11.22,2A32,32,0,0,0,140,101V76a32,32,0,0,0-64,0v66.83A32,32,0,0,0,24.28,180l.12.2,25.31,42A12,12,0,0,0,70.27,209.8L45,167.92A8,8,0,0,1,58.92,160l.21.34,18.68,30A12,12,0,0,0,100,184V76a8,8,0,0,1,16,0v68a12,12,0,0,0,24,0V132a8,8,0,0,1,16,0v20a12,12,0,0,0,24,0v-4a8,8,0,0,1,16,0v36c0,11.080-1.28,21.67-3.42,28.32a12,12,0,1,0,22.84,7.36c3-9.16,4.58-21.83,4.58-35.68V148A32,32,0,0,0,188,116Z"/></g></svg></div>
     <p class="h1">오른쪽으로 끌어보세요</p>
   </div>
@@ -1570,7 +1582,7 @@ const DC = { p:0, band:0, x0:0, drag:false, pid:null, raf:0, retFrom:null,
   RET_MS:1000, BAND_MAX:18, BAND_K:120 };
 const easeIOQ = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const dcMaxDist = () => Math.max(420, Math.min(1366*.85, pv.offsetWidth*1.5));   // 무대(1366) 기준 px
+const dcMaxDist = () => 1366*.6;   // 무대(1366) 기준 px — 화면 너비의 60%만 끌면 변화 완료(전에는 화면 끝까지 끌어야 했음)
 const stageX = e => e.clientX/scale;
 
 // cfg 고르기: 전체 보기 = 드래그 변화 / 변화 보기(도윤) = 변화 후 렌더 자유 회전
@@ -1627,7 +1639,7 @@ function dcRender(){
   if(!TT.ready){ $('#dcLbl').textContent = `이미지 불러오는 중 ${Math.round(TT.load*100)}%`; $('#dcFill').style.width = (TT.load*100)+'%'; box.classList.add('loading'); return; }
   box.classList.remove('loading');
   const p = DC.p; $('#dcFill').style.width = (p*100)+'%';
-  $('#dcLbl').textContent = p<.02 ? '변화 전' : p<.999 ? `변화 중 ${Math.round(p*100)}%` : '변화 후';
+  $('#dcLbl').textContent = p<.02 ? '변화 전' : p<.995 ? `변화 중 ${Math.round(p*100)}%` : '변화 후';
 }
 function dcSet(p, band){ DC.p = Math.max(0, Math.min(1, p)); DC.band = band||0; ttDraw(); dcRender(); }
 function dcCancel(){ cancelAnimationFrame(DC.raf); DC.raf = 0; }
@@ -1697,6 +1709,17 @@ const up = e => {
   if(ptrs.size===0 && !ttOn()){ tilt.ry=0; tilt.rx=0; applyTilt(true); }
 };
 pv.addEventListener('pointerup', up); pv.addEventListener('pointercancel', up); pv.addEventListener('lostpointercapture', up);
+/* 디저트 밖(화면 왼쪽 빈 곳 등)에서 손을 대도 오른쪽으로 끌면 변화되게: 버튼·안내 카드가 아닌 빈 곳이면 같은 끌기로 처리 */
+const sPv = $('#s-preview');
+sPv.addEventListener('pointerdown', e => {
+  if(e.target.closest('#pv, button, a, #coach, #dcUi, .panel, #flavor')) return;
+  if(!dcActive() || !TT.ready || DC.drag) return;
+  if(st.mode==='full' && !st.guided.full){ st.guided.full=true; $('#gSwipe').classList.add('hide'); }
+  sPv.setPointerCapture(e.pointerId); DC.pid = e.pointerId; dcGrab(stageX(e));
+});
+sPv.addEventListener('pointermove', e => { if(DC.drag && e.pointerId===DC.pid && !ptrs.has(e.pointerId)) dcMove(stageX(e)); });
+const upOut = e => { if(DC.drag && e.pointerId===DC.pid && !ptrs.has(e.pointerId)) dcRelease(); };
+sPv.addEventListener('pointerup', upOut); sPv.addEventListener('pointercancel', upOut); sPv.addEventListener('lostpointercapture', upOut);
 // 테스트용 키보드: → 누르고 있으면 반복마다 p += 0.02, 떼면 되돌아가기
 addEventListener('keydown', e => { if(e.key!=='ArrowRight' || !dcActive() || !TT.ready) return; e.preventDefault();
   dcCancel(); DC.drag = true; dcSet(DC.p + .02, 0); });
