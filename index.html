@@ -804,7 +804,7 @@ const ARCHIVE = { // 그리드 순서(Figma 3줄×4칸)
   dessertT:'봄의 기억을 담은 디저트',
   spec:[['Shape','작은 꽃을 간직한 투명한 입방체로 봄날의 장면을 표현',true],['Texture','서로 다른 물성의 내부층을 조합해 씹는 순서에 따른 감각 변화를 설계',true],['Flavor','꿀의 은은한 단맛에서 유자의 산뜻한 향으로 이어지는 경험 설계',false]]
 };
-const LOADING_MS = 4100, DONE_MS = 7000, IDLE_MS = 20000;
+const LOADING_MS = 4100, DONE_MS = 7000, IDLE_MS = 50000;
 
 /* ================= 엔진 ================= */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -1739,8 +1739,8 @@ function swipe(el, cb){ let sx=null, sy=0;
   el.addEventListener('pointerup', e=>{ if(sx===null) return; const dx=(e.clientX-sx)/scale, dy=(e.clientY-sy)/scale; sx=null;
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) cb(dx); }); }
 
-/* 전시용: 20초 동안 아무 터치가 없으면 처음 화면으로.
-   단, 화면이 스스로 진행 중일 때(대화가 자동으로 이어지는 중·로딩·완료 화면)는 끝날 때까지 기다렸다가 그때부터 20초를 셈 */
+/* 전시용: 50초 동안 아무 터치가 없으면 처음 화면으로.
+   단, 화면이 스스로 진행 중일 때(대화가 자동으로 이어지는 중·로딩·완료 화면)는 끝날 때까지 기다렸다가 그때부터 50초를 셈 */
 const autoPlaying = () => cur==='loading' || cur==='done' || (cur==='intro' && chatData && chatI < chatData.msgs.length);
 let idle; const poke = () => { clearTimeout(idle); idle = setTimeout(()=>{ if(cur==='start') return; if(autoPlaying()) return poke(); go('start'); }, IDLE_MS); };
 /* 구조 알아보기: 5초 동안 아무 터치가 없으면 반짝임 */
